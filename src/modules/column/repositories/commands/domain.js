@@ -14,6 +14,7 @@ const {
   ForbiddenError,
 } = require("../../../../helpers/errors");
 const ctx = "Column-Command-Domain";
+const {columnMediaError}=require('../../../../helpers/utils/column-media');
 
 const generateSlug = (title) => {
   const base = title
@@ -113,6 +114,8 @@ class ColumnCommandDomain {
   }
 
   async createColumn(payload) {
+    const mediaError=await columnMediaError(this.db,payload.category_id);
+    if(mediaError)return wrapper.error(mediaError);
     const {
       author_id, title, summary, content, featured_image, translations, status,
     } = payload;
@@ -168,6 +171,10 @@ class ColumnCommandDomain {
     }
 
     const updatedFields = [];
+    if(payload.category_id!==undefined){
+      const mediaError=await columnMediaError(this.db,payload.category_id);
+      if(mediaError)return wrapper.error(mediaError);
+    }
     if(payload.category_id !== undefined) updatedFields.push("category_id");
     for (const key of ["featured_image_alt", "featured_image_caption", "featured_image_credit"]) { if(payload[key] !== undefined) updatedFields.push(key); }
     if (title !== undefined) { updatedFields.push("title"); if(title !== column.title) updatedFields.push("slug"); }
@@ -267,6 +274,9 @@ class ColumnCommandDomain {
       );
     }
 
+    const mediaError=await columnMediaError(this.db,column.category_id);
+    if(mediaError)return wrapper.error(mediaError);
+
     const result = await this.command.updateColumnStatus({ id, status: "pending_approval" });
     if (result.err) {
       return wrapper.error(result.err);
@@ -289,6 +299,8 @@ class ColumnCommandDomain {
     }
 
     const column = columnExists.data;
+    const mediaError=await columnMediaError(this.db,column.category_id);
+    if(mediaError)return wrapper.error(mediaError);
     if (column.status !== "pending_approval") {
       return wrapper.error(
         new BadRequestError(`Cannot approve column with status '${column.status}'`)

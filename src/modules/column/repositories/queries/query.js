@@ -10,7 +10,7 @@ class Query {
   async findColumnExistsById(id) {
     try {
       const query = `
-        SELECT id, author_id, status, title, slug, summary, content,
+        SELECT id, author_id, category_id, status, title, slug, summary, content,
                title_en, content_en, summary_en,
                title_uz, content_uz, summary_uz,
                translation_status
@@ -184,7 +184,7 @@ class Query {
   async findAllPublishedColumns({ page, limit, search, author_id, category_id, sort }) {
     try {
       const offset = (page - 1) * limit;
-      const conditions = ["c.deleted_at IS NULL", "c.status = 'published'", "c.translation_status = 'ready'"];
+      const conditions = ["c.deleted_at IS NULL", "c.status = 'published'", "c.translation_status = 'ready'", "isfinite(c.published_at) AND c.published_at <= now()"];
       const values = [];
       let idx = 1;
 
@@ -208,10 +208,10 @@ class Query {
       const whereClause = `WHERE ${conditions.join(" AND ")}`;
       const orderClause =
         sort === "oldest"
-          ? "ORDER BY c.published_at ASC NULLS LAST"
+          ? "ORDER BY c.published_at ASC NULLS LAST, c.id ASC"
           : sort === "popular"
-          ? "ORDER BY (SELECT COUNT(*) FROM column_views cv WHERE cv.column_id = c.id) DESC, c.published_at DESC NULLS LAST"
-          : "ORDER BY c.published_at DESC NULLS LAST";
+          ? "ORDER BY (SELECT COUNT(*) FROM column_views cv WHERE cv.column_id = c.id) DESC, c.published_at DESC NULLS LAST, c.id DESC"
+          : "ORDER BY c.published_at DESC NULLS LAST, c.id DESC";
 
       const query = `
         SELECT ${this._listSelect()}
@@ -234,7 +234,7 @@ class Query {
 
   async countAllPublishedColumns({ search, author_id, category_id }) {
     try {
-      const conditions = ["c.deleted_at IS NULL", "c.status = 'published'", "c.translation_status = 'ready'"];
+      const conditions = ["c.deleted_at IS NULL", "c.status = 'published'", "c.translation_status = 'ready'", "isfinite(c.published_at) AND c.published_at <= now()"];
       const values = [];
       let idx = 1;
 
@@ -268,12 +268,14 @@ class Query {
     }
   }
 
-  async findMyColumns({ author_id, page, limit, status }) {
+  async findMyColumns({ author_id, page, limit, status, category_id }) {
     try {
       const offset = (page - 1) * limit;
       const conditions = ["c.deleted_at IS NULL", "c.author_id = $1"];
       const values = [author_id];
       let idx = 2;
+
+      if(category_id){conditions.push(`c.category_id = $${idx}`);values.push(category_id);idx++;}
 
       if (status) {
         conditions.push(`c.status = $${idx}`);
@@ -300,7 +302,7 @@ class Query {
     }
   }
 
-  async countMyColumns({ author_id, status }) {
+  async countMyColumns({ author_id, status, category_id }) {
     try {
       const conditions = ["deleted_at IS NULL", "author_id = $1"];
       const values = [author_id];
@@ -308,6 +310,7 @@ class Query {
         conditions.push("status = $2");
         values.push(status);
       }
+      if(category_id){values.push(category_id);conditions.push(`category_id = $${values.length}`);}
       const query = `
         SELECT COUNT(*)::int AS total
         FROM "columns"
@@ -438,7 +441,7 @@ class Query {
     }
   }
 
-  async findColumnBySlug(slug) {
+  async findColumnBySlug(slug, category_id) {
     try {
       const query = `
         SELECT
@@ -463,10 +466,12 @@ class Query {
         WHERE (c.slug = $1 OR c.slug_en = $1 OR c.slug_uz = $1)
           AND c.status = 'published'
           AND c.translation_status = 'ready'
+          AND isfinite(c.published_at) AND c.published_at <= now()
+          AND ($2::uuid IS NULL OR c.category_id=$2)
           AND c.deleted_at IS NULL
         LIMIT 1
       `;
-      const result = await this.db.executeQuery(query, [slug]);
+      const result = await this.db.executeQuery(query, [slug, category_id || null]);
       if (!result || result.rows.length === 0) {
         return wrapper.error("Column not found");
       }

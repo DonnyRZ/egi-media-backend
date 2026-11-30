@@ -16,16 +16,19 @@ const getColumnsParamType = joi.object({
 
 const getColumnByIdParamType = joi.object({
   id: joi.string().uuid().required(),
+  category_id: joi.string().uuid().optional(),
   lang: localeParam,
 });
 
 const getColumnBySlugParamType = joi.object({
   slug: joi.string().trim().min(1).max(255).required(),
+  category_id: joi.string().uuid().optional(),
   lang: localeParam,
 });
 
 const getMyColumnsParamType = joi.object({
   author_id: joi.string().uuid().required(),
+  category_id: joi.string().uuid().optional(),
   page: joi.number().integer().min(1).default(1),
   limit: joi.number().integer().min(1).max(100).default(20),
   status: joi.string().valid(...COLUMN_STATUSES).optional().allow("", null),

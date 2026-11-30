@@ -59,6 +59,7 @@ const createColumn = async (req, res) => {
 const getMyColumns = async (req, res) => {
   const payload = {
     author_id: req.userMeta?.id,
+    category_id: req.query.category_id,
     page: req.query.page,
     limit: req.query.limit,
     status: req.query.status,
@@ -125,6 +126,7 @@ const getSavedColumns = async (req, res) => {
 const getColumnById = async (req, res) => {
   const payload = {
     id: req.params.id,
+    category_id: req.query.category_id,
     lang: req.query.lang,
   };
   const validatePayload = validator.isValidPayload(payload, queryModel.getColumnByIdParamType);
@@ -136,6 +138,7 @@ const getColumnById = async (req, res) => {
 const getColumnBySlug = async (req, res) => {
   const payload = {
     slug: req.params.slug,
+    category_id: req.query.category_id,
     lang: req.query.lang,
   };
   const validatePayload = validator.isValidPayload(payload, queryModel.getColumnBySlugParamType);

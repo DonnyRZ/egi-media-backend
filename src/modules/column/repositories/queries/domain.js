@@ -160,7 +160,7 @@ class ColumnQueryDomain {
   }
 
   async getColumnById(payload) {
-    const { id, lang } = payload;
+    const { id, lang, category_id } = payload;
     const requestedLocale = lang || DEFAULT_LOCALE;
 
     const columnResult = await this.query.findColumnById(id);
@@ -169,7 +169,8 @@ class ColumnQueryDomain {
     }
 
     // Public detail: only published columns with ready translations
-    if (columnResult.data.status !== "published" || columnResult.data.translation_status !== "ready") {
+    const publishedAt=new Date(columnResult.data.published_at).getTime();
+    if (columnResult.data.status !== "published" || columnResult.data.translation_status !== "ready" || !columnResult.data.published_at || !Number.isFinite(publishedAt) || publishedAt>Date.now() || (category_id && category_id!==columnResult.data.category_id)) {
       return wrapper.error(new NotFoundError("Column not found"));
     }
 
@@ -177,10 +178,10 @@ class ColumnQueryDomain {
   }
 
   async getColumnBySlug(payload) {
-    const { slug, lang } = payload;
+    const { slug, lang, category_id } = payload;
     const requestedLocale = lang || DEFAULT_LOCALE;
 
-    const columnResult = await this.query.findColumnBySlug(slug);
+    const columnResult = await this.query.findColumnBySlug(slug, category_id);
     if (columnResult.err) {
       return wrapper.error(new NotFoundError("Column not found"));
     }
@@ -206,12 +207,12 @@ class ColumnQueryDomain {
   }
 
   async getMyColumns(payload) {
-    const { author_id, page, limit, status, lang } = payload;
+    const { author_id, page, limit, status, lang, category_id } = payload;
     const requestedLocale = lang || DEFAULT_LOCALE;
 
     const [columnsResult, countResult] = await Promise.all([
-      this.query.findMyColumns({ author_id, page, limit, status }),
-      this.query.countMyColumns({ author_id, status }),
+      this.query.findMyColumns({ author_id, page, limit, status, category_id }),
+      this.query.countMyColumns({ author_id, status, category_id }),
     ]);
 
     if (columnsResult.err) {

@@ -7,6 +7,10 @@ class Domain {
   async list(lang){return (await this.query.publications()).map(row=>this.localized(row,lang));}
   async resolve(kind,key,lang='id'){
     if(kind==='categories'){const media=await this.query.publication(key);return media?this.profile(media.id,lang):null;}
+    if(kind==='kolom'){
+      const rows=await this.query.rows("SELECT category_id FROM columns WHERE (id::text=$1 OR slug=$1 OR slug_en=$1 OR slug_uz=$1) AND deleted_at IS NULL AND status='published' AND translation_status='ready' AND isfinite(published_at) AND published_at<=now() LIMIT 1",[key]);
+      return rows[0]?.category_id?this.profile(rows[0].category_id,lang):null;
+    }
     const sql=kind==='topics'
       ? 'SELECT category_id FROM topics WHERE id::text=$1 OR slug=$1 OR slug_en=$1 OR slug_uz=$1 LIMIT 1'
       : "SELECT category_id FROM articles WHERE (id::text=$1 OR slug=$1 OR slug_en=$1 OR slug_uz=$1) AND deleted_at IS NULL AND status='published' AND translation_status='ready' AND isfinite(published_at) AND published_at<=now() LIMIT 1";

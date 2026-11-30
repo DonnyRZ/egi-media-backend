@@ -9,7 +9,7 @@ const {sendResponse}=require('../../../helpers/utils/response');
 const {BadRequestError,InternalServerError}=require('../../../helpers/errors');
 const db=new DB(config.get('/postgresqlUrl'));
 const query=new QueryDomain(db);const command=new CommandDomain(db);
-const params=joi.object({kind:joi.string().valid('categories','topics','articles'),key:joi.string().max(255),lang:joi.string().valid('id','en','uz').default('id'),layout:joi.string().valid('desktop','compact').default('desktop'),cursor:joi.string().max(1000),exclude_ids:joi.string().max(6000).pattern(/^[0-9a-f,-]*$/i).allow(''),limit:joi.number().integer().min(1).max(12).default(4),page:joi.number().integer().min(1).max(100000),as_of:joi.string().isoDate(),anchor_id:joi.string().uuid()}).without('page','cursor').with('anchor_id','page').with('as_of','page');
+const params=joi.object({kind:joi.string().valid('categories','topics','articles','kolom'),key:joi.string().max(255),lang:joi.string().valid('id','en','uz').default('id'),layout:joi.string().valid('desktop','compact').default('desktop'),cursor:joi.string().max(1000),exclude_ids:joi.string().max(6000).pattern(/^[0-9a-f,-]*$/i).allow(''),limit:joi.number().integer().min(1).max(12).default(4),page:joi.number().integer().min(1).max(100000),as_of:joi.string().isoDate(),anchor_id:joi.string().uuid()}).without('page','cursor').with('anchor_id','page').with('as_of','page');
 function handle(action){return async(req,res)=>{try{
   const {value,error}=params.validate(req.query);if(error)throw new BadRequestError(error.message);
   if(value.exclude_ids){const ids=value.exclude_ids.split(',');if(ids.length>128||ids.some(id=>joi.string().uuid().validate(id).error))throw new BadRequestError('exclude_ids must contain at most 128 UUIDs');}
