@@ -18,4 +18,3 @@ module.exports=server=>{
   server.get('/api/v1/video-hub/settings',handlers.hero);
   server.put('/api/v1/video-hub/settings',verifyToken,admin,handlers.saveHero);
 };
-

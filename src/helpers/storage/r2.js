@@ -67,4 +67,3 @@ const uploadObject = async ({ buffer, key, contentType }) => {
 };
 
 module.exports = { uploadObject, isConfigured };
-

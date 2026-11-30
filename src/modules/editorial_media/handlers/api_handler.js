@@ -39,4 +39,3 @@ const saveHero=async(req,res)=>{
   return sendResponse(await commands.hero({...p.data,...actor(req)}),res);
 };
 module.exports={list,one,save,category,slots,hero,saveHero};
-
