@@ -1,0 +1,1 @@
+-- Keep additive slot records and metrics. Revert application code to stop rendering them.

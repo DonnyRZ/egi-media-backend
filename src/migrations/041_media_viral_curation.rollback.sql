@@ -1,0 +1,1 @@
+-- Retain additive Viral slots. Old application versions ignore this slot name.

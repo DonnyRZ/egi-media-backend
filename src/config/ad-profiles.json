@@ -1,0 +1,7 @@
+{
+  "LEADERBOARD": { "label": "Atas header", "dimensions": "1983×264", "width": 1983, "height": 264, "tip": "Banner panoramik 1983:264, ditampilkan utuh." },
+  "HERO_BELOW": { "label": "Pembuka editorial", "dimensions": "1920×1080", "width": 1920, "height": 1080, "tip": "Landscape 16:9, di bawah Sorotan atau Video Pilihan." },
+  "IN_FEED": { "label": "Perkembangan terbaru", "dimensions": "1080×1440", "width": 1080, "height": 1440, "tip": "Portrait 3:4, kolom iklan tersendiri pada desktop." },
+  "LATEST_VIDEOS": { "label": "Video Terbaru", "dimensions": "1080×1620", "width": 1080, "height": 1620, "tip": "Portrait 2:3 untuk homepage EGI." },
+  "MEDIA_VIRAL": { "label": "Perkembangan Terbaru — bawah Viral", "dimensions": "1920×1080", "width": 1920, "height": 1080, "tip": "Landscape 16:9 pada sidebar Viral media, tampil setelah Viral pada mobile." }
+}
