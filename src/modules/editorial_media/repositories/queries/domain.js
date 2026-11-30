@@ -17,7 +17,9 @@ class Domain {
     for(const articleId of [...chosen('supporting'),...pool.rows.map(a=>a.id)]) {
       if(!used.has(articleId)&&supporting.length<5) {supporting.push(articleId);used.add(articleId);}
     }
-    return wrapper.data({category_id:category,curated:{lead_id:chosen("lead")[0]||null,supporting_ids:chosen("supporting"),editor_ids:chosen("editors")},lead_id:lead,supporting_ids:supporting,editor_ids:chosen('editors'),
+      const MediaDomain=require('../../../media_network/repositories/queries/domain');
+      const media=await new MediaDomain(this.query.db).profile(category,lang);
+      return wrapper.data({media,category_id:category,curated:{lead_id:chosen("lead")[0]||null,supporting_ids:chosen("supporting"),editor_ids:chosen("editors")},lead_id:lead,supporting_ids:supporting,editor_ids:chosen('editors'),
       topics:topics.rows.map(t=>({id:t.id,name:t['name_'+lang]||t.name,slug:t['slug_'+lang]||t.slug}))});
   }
   localize(row,lang) {return {...row,name:row.translations?.[lang]?.name||row.name,description:row.translations?.[lang]?.description||row.description};}

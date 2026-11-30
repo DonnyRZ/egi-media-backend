@@ -53,10 +53,6 @@
       "description": "Article tags"
     },
     {
-      "name": "Series",
-      "description": "Article series"
-    },
-    {
       "name": "Newsletters",
       "description": "Newsletter management & subscriptions"
     },
@@ -400,31 +396,6 @@
           }
         }
       },
-      "Series": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 150
-          },
-          "slug": {
-            "type": "string",
-            "maxLength": 150
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
       "ArticleListItem": {
         "type": "object",
         "properties": {
@@ -493,11 +464,6 @@
             "format": "uuid",
             "nullable": true
           },
-          "series_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
           "author_id": {
             "type": "string",
             "format": "uuid"
@@ -555,9 +521,6 @@
           },
           "category": {
             "$ref": "#/components/schemas/Category"
-          },
-          "series": {
-            "$ref": "#/components/schemas/Series"
           }
         }
       },
@@ -569,11 +532,6 @@
         ],
         "properties": {
           "category_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "series_id": {
             "type": "string",
             "format": "uuid",
             "nullable": true
@@ -622,11 +580,6 @@
         "type": "object",
         "properties": {
           "category_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "series_id": {
             "type": "string",
             "format": "uuid",
             "nullable": true
@@ -1151,22 +1104,6 @@
           "name": {
             "type": "string",
             "maxLength": 100
-          }
-        }
-      },
-      "CreateSeriesRequest": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 150
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
           }
         }
       },
@@ -2771,7 +2708,7 @@
           "Articles"
         ],
         "summary": "List published articles",
-        "description": "Public endpoint with optional filters for category, topic, tag, author, and series.",
+        "description": "Public endpoint with optional filters for category, topic, tag, and author.",
         "security": [],
         "parameters": [
           {
@@ -2818,15 +2755,6 @@
               "format": "uuid"
             },
             "description": "Filter by author"
-          },
-          {
-            "in": "query",
-            "name": "series_id",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Filter by series"
           },
           {
             "in": "query",
@@ -4000,249 +3928,6 @@
         "responses": {
           "200": {
             "description": "Tag deleted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/api/v1/series": {
-      "get": {
-        "tags": [
-          "Series"
-        ],
-        "summary": "List all series",
-        "security": [],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/PageParam"
-          },
-          {
-            "$ref": "#/components/parameters/LimitParam"
-          },
-          {
-            "$ref": "#/components/parameters/SearchParam"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Series list",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SuccessResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Series"
-                              }
-                            },
-                            "meta": {
-                              "$ref": "#/components/schemas/PaginatedMeta"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Series"
-        ],
-        "summary": "Create a series (author / superadmin)",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSeriesRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Series created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SuccessResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Series"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          }
-        }
-      }
-    },
-    "/api/v1/series/{id}": {
-      "get": {
-        "tags": [
-          "Series"
-        ],
-        "summary": "Get series by ID (with articles)",
-        "security": [],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/UuidPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Series detail with articles",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SuccessResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "allOf": [
-                            {
-                              "$ref": "#/components/schemas/Series"
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "articles": {
-                                  "type": "array",
-                                  "items": {
-                                    "$ref": "#/components/schemas/ArticleListItem"
-                                  }
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Series"
-        ],
-        "summary": "Update series (owner author / superadmin)",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/UuidPath"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSeriesRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Series updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SuccessResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Series"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Series"
-        ],
-        "summary": "Delete series (superadmin only)",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/UuidPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Series deleted",
             "content": {
               "application/json": {
                 "schema": {

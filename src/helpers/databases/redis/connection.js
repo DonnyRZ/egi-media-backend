@@ -7,7 +7,7 @@ let redisClient = null;
 const init = () => {
   if (redisClient) return redisClient;
 
-  const redisUrl = config.get("redisUrl");
+  const redisUrl = config.get("/redisUrl");
 
   redisClient = new Redis(redisUrl, {
     family: 0, // Railway private Redis is IPv6; 0 = dual-stack (also fine locally)

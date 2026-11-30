@@ -3,6 +3,7 @@ const verifyRoleName = require("../middlewares/verifyRoleName");
 const adHandler = require("../modules/ad/handlers/api_handler");
 
 module.exports = (server) => {
+  server.get('/api/v1/ads/profiles', (req,res)=>res.json({success:true,data:require('../config/ad-profiles.json'),code:200,message:'Advertisement profiles'}));
   server.get(
     "/api/v1/ads/active",
     adHandler.listActiveByPlacement

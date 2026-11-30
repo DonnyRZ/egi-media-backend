@@ -14,7 +14,6 @@ const listAuditLogsParamType = joi.object({
       "Video",
       "Category",
       "Topic",
-      "Series",
       "Tag",
       "User",
       "Newsletter",

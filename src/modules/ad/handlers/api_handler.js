@@ -29,7 +29,7 @@ const getAd = async (req, res) => {
 
 const listActiveByPlacement = async (req, res) => {
   const payload = validator.isValidPayload(
-    { placement: req.query.placement },
+    { placement: req.query.placement, scope: req.query.scope, category_id: req.query.category_id },
     queryModel.listActiveByPlacementParamType
   );
   if (payload.err) return sendResponse(payload, res);

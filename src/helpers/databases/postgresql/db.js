@@ -26,7 +26,7 @@ class DB {
     }
   }
 
-  async executeTransaction(queries) {
+  async executeTransaction(queries, { throwOnError = false } = {}) {
     let client;
     try {
       const pool = await pgConnection.getConnection(this.pgConfig);
@@ -54,6 +54,7 @@ class DB {
         }
       }
       logger.error(ctx, errorQueryMessage, "executeTransaction", err);
+      if (throwOnError) throw err;
       return null;
     } finally {
       if (client) {

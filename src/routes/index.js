@@ -5,7 +5,6 @@ const Category = require("./category");
 const Topic = require("./topic");
 const UserTopicSubscription = require("./user_topic_subscription");
 const Tag = require("./tag");
-const Series = require("./series");
 const Article = require("./article");
 const Column = require("./column");
 const Subscription = require("./subscription");
@@ -21,6 +20,7 @@ const NewsFeed = require("./news_feed");
 const Profesional = require("./profesional");
 
 module.exports = (server) => {
+  require('./media_network')(server);
   require("./editorial_media")(server);
   Auth(server);
   User(server);
@@ -30,7 +30,6 @@ module.exports = (server) => {
   UserTopicSubscription(server);
   Topic(server);
   Tag(server);
-  Series(server);
   Article(server);
   Column(server);
   Subscription(server);

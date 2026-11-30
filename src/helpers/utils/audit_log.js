@@ -10,7 +10,6 @@ const TABLE_TO_RESOURCE_TYPE = {
   youtube_videos: "Video",
   categories: "Category",
   topics: "Topic",
-  series: "Series",
   tags: "Tag",
   users: "User",
   newsletters: "Newsletter",

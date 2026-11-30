@@ -7,6 +7,7 @@ const PLACEMENTS = [
   "IN_FEED",
   "SIDEBAR_RECTANGLE",
   "LATEST_VIDEOS",
+  "MEDIA_VIRAL",
 ];
 
 const imageUrl = joi

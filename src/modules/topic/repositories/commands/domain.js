@@ -157,7 +157,7 @@ class TopicCommandDomain {
       return wrapper.error(new NotFoundError("Topic not found"));
     }
 
-    const children = await this.query.hasChildSeries(id);
+    const children = await this.query.hasLegacyTopicChild(id);
     if (!children) {
       return wrapper.error(new InternalServerError("Unable to validate topic children"));
     }

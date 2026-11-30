@@ -1,7 +1,7 @@
 const collection = "ads";
 
 const SELECT_COLUMNS = `
-  id, title, image_url, target_url, placement, is_active,
+  id, title, image_url, target_url, placement, is_active, scope, category_id,
   clicks, impressions, created_at, updated_at, image_width, image_height, image_receipt
 `;
 
@@ -14,7 +14,7 @@ class AdQuery {
     this.db = db;
   }
 
-  async findMany({ page, limit, search, active, placement }) {
+  async findMany({ page, limit, search, active, placement, scope='homepage', category_id=null }) {
     const offset = (page - 1) * limit;
     const searchValue = search ? `%${search}%` : null;
 
@@ -32,6 +32,7 @@ class AdQuery {
       SELECT ${SELECT_COLUMNS}
       FROM ${collection}
       WHERE ${activeClause}
+        AND scope=$5 AND category_id IS NOT DISTINCT FROM $6::uuid
         AND (placement <> 'SIDEBAR_RECTANGLE' OR $4 = 'SIDEBAR_RECTANGLE')
         AND ($4::text IS NULL OR placement = $4)
         AND (
@@ -57,6 +58,7 @@ class AdQuery {
       SELECT COUNT(*)::int AS total
       FROM ${collection}
       WHERE ${activeClause}
+        AND scope=$3 AND category_id IS NOT DISTINCT FROM $4::uuid
         AND (placement <> 'SIDEBAR_RECTANGLE' OR $2 = 'SIDEBAR_RECTANGLE')
         AND ($2::text IS NULL OR placement = $2)
         AND (
@@ -73,22 +75,25 @@ class AdQuery {
         limit,
         offset,
         placementValue,
+        scope, category_id,
       ]),
-      this.db.executeQuery(countQuery, [searchValue, placementValue]),
+      this.db.executeQuery(countQuery, [searchValue, placementValue,scope,category_id]),
     ]);
 
     return { rows, count };
   }
 
-  async findActiveByPlacement(placement) {
+  async findActiveByPlacement(placement,scope='homepage',category_id=null) {
     return this.db.executeQuery(
       `SELECT ${PUBLIC_COLUMNS}
        FROM ${collection}
        WHERE is_active = TRUE
          AND placement = $1
+         AND scope=$2 AND category_id IS NOT DISTINCT FROM $3::uuid
+         AND image_url<>''
        ORDER BY updated_at DESC, created_at DESC
        LIMIT 1;`,
-      [placement]
+      [placement,scope,category_id]
     );
   }
 

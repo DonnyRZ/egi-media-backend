@@ -24,6 +24,7 @@ const config = {
   googleAuth: {
     clientId: process.env.GOOGLE_CLIENT_ID,
     secretKey: process.env.GOOGLE_SECRET_KEY,
+    callbackUrl: process.env.GOOGLE_CALLBACK_URL,
   },
   r2BucketAuth: {
     enpS3Client: process.env.R2_ENDPOINT_S3_CLIENT,

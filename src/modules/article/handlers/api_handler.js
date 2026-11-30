@@ -55,7 +55,6 @@ const getArticles = async (req, res) => {
     topic_id: req.query.topic_id,
     tag_id: req.query.tag_id,
     author_id: req.query.author_id,
-    series_id: req.query.series_id,
     placement: req.query.placement,
     sort: req.query.sort,
     lang: req.query.lang,
@@ -71,9 +70,10 @@ const getArticles = async (req, res) => {
 // ─── POST /api/v1/articles ─────────────────────────────────────────────────────
 const createArticle = async (req, res) => {
   const payload = {
+    actor_role:req.userMeta?.role,
+    media_placement:req.body.media_placement,media_version:req.body.media_version,headline_position:req.body.headline_position,
     author_id: req.userMeta?.id,
     category_id: req.body.category_id,
-    series_id: req.body.series_id,
     title: req.body.title,
     summary: req.body.summary,
     content: req.body.content,
@@ -144,7 +144,6 @@ const getManageArticles = async (req, res) => {
     category_id: req.query.category_id,
     topic_id: req.query.topic_id,
     tag_id: req.query.tag_id,
-    series_id: req.query.series_id,
     lang: req.query.lang,
   };
   const validatePayload = validator.isValidPayload(payload, queryModel.getManageArticlesParamType);
@@ -236,11 +235,11 @@ const recordArticleView = async (req, res) => {
 // ─── PUT /api/v1/articles/:id ─────────────────────────────────────────────────
 const updateArticle = async (req, res) => {
   const payload = {
+    media_placement:req.body.media_placement,media_version:req.body.media_version,headline_position:req.body.headline_position,
     id: req.params.id,
     actor_id: req.userMeta?.id,
     actor_role: req.userMeta?.role,
     category_id: req.body.category_id,
-    series_id: req.body.series_id,
     title: req.body.title,
     summary: req.body.summary,
     content: req.body.content,

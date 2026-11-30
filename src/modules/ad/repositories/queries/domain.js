@@ -17,6 +17,8 @@ class AdQueryDomain {
       image_url: row.image_url,
       target_url: row.target_url,
       placement: row.placement,
+      scope: row.scope || 'homepage',
+      category_id: row.category_id || null,
       is_active: row.is_active !== false,
       clicks: row.clicks ?? 0,
       impressions: row.impressions ?? 0,
@@ -72,8 +74,8 @@ class AdQueryDomain {
     return wrapper.data(this.mapItem(result.rows[0]));
   }
 
-  async listActiveByPlacement({ placement }) {
-    const result = await this.query.findActiveByPlacement(placement);
+  async listActiveByPlacement({ placement, scope='homepage', category_id=null }) {
+    const result = await this.query.findActiveByPlacement(placement,scope,category_id);
     if (!result) {
       return wrapper.error(
         new InternalServerError("Unable to retrieve active advertisements")

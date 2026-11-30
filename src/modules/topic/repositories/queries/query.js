@@ -95,7 +95,9 @@ class TopicQuery {
     );
   }
 
-  async hasChildSeries(id) {
+  // Preserve the foreign-key guard for legacy child rows after the public
+  // Series feature is removed; existing records are intentionally retained.
+  async hasLegacyTopicChild(id) {
     return this.db.executeQuery(
       `SELECT EXISTS (
          SELECT 1 FROM series

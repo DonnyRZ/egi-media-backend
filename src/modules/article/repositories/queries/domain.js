@@ -89,12 +89,12 @@ class ArticleQueryDomain {
 
   // ─── Get All Published Articles ─────────────────────────────────────────────
   async getArticles(payload) {
-    const { page, limit, search, category_id, topic_id, tag_id, author_id, series_id, placement, sort, lang } = payload;
+    const { page, limit, search, category_id, topic_id, tag_id, author_id, placement, sort, lang } = payload;
     const requestedLocale = lang || DEFAULT_LOCALE;
 
     const [articlesResult, countResult] = await Promise.all([
-      this.query.findAllPublishedArticles({ page, limit, search, category_id, topic_id, tag_id, author_id, series_id, placement, sort }),
-      this.query.countAllPublishedArticles({ search, category_id, topic_id, tag_id, author_id, series_id, placement }),
+      this.query.findAllPublishedArticles({ page, limit, search, category_id, topic_id, tag_id, author_id, placement, sort }),
+      this.query.countAllPublishedArticles({ search, category_id, topic_id, tag_id, author_id, placement }),
     ]);
 
     if (articlesResult.err) {
@@ -211,16 +211,6 @@ class ArticleQueryDomain {
             updated_at: row.cat_updated_at,
           }
         : null,
-      series: row.series_id
-        ? {
-            id: row.series_id,
-            name: row.series_name,
-            slug: row.series_slug,
-            description: row.series_description || null,
-            image: row.series_image || null,
-            created_at: row.series_created_at,
-          }
-        : null,
       topics: (topics || []).map((topic) => ({
         id: topic.id,
         name: pickLocalized(topic, "name", requestedLocale),
@@ -324,10 +314,10 @@ class ArticleQueryDomain {
 
   // ─── Get Manage Articles (editorial: semua author & status) ─────────────────
   async getManageArticles(payload) {
-    const { page, limit, search, status, author_id, category_id, topic_id, tag_id, series_id, lang } = payload;
+    const { page, limit, search, status, author_id, category_id, topic_id, tag_id, lang } = payload;
     const requestedLocale = lang || DEFAULT_LOCALE;
 
-    const filters = { search, status, author_id, category_id, topic_id, tag_id, series_id };
+    const filters = { search, status, author_id, category_id, topic_id, tag_id };
     const [articlesResult, countResult] = await Promise.all([
       this.query.findManageArticles({ page, limit, ...filters }),
       this.query.countManageArticles(filters),

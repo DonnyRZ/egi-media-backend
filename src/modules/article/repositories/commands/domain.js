@@ -18,6 +18,7 @@ const {
   enqueueArticleTranslation,
 } = require("../../../../helpers/utils/articleTranslationEnqueue");
 const ctx = "Article-Command-Domain";
+const {validateMediaPlacement}=require('../../../../helpers/utils/media-placement');
 
 // ─── Helper: generate slug dari title ────────────────────────────────────────
 const generateSlug = (title) => {
@@ -177,8 +178,10 @@ class ArticleCommandDomain {
 
   // ─── Create Article ─────────────────────────────────────────────────────────
   async createArticle(payload) {
+    if(payload.actor_role!=='superadmin' && !['draft','review',undefined].includes(payload.status))return wrapper.error(new ForbiddenError('Only superadmin can publish or schedule articles'));
+    try { await validateMediaPlacement(this.db,payload,payload.category_id); } catch(error) { return wrapper.error(error); }
     const {
-      author_id, category_id, series_id,
+      author_id, category_id,
       title, summary, content, featured_image,
       translations, status, published_at, topic_ids, tag_ids, placements,
       ip_address, user_agent,
@@ -217,10 +220,10 @@ class ArticleCommandDomain {
 
     const articleResult = await this.command.insertArticle({
       imageMetadata: payload,
-      id, author_id, category_id, series_id,
+      id, author_id, category_id,
       title, slug, summary, content,
-      featured_image, status, published_at,
-      placements: placements && placements.length > 0 ? placements : ["latest_news"],
+      featured_image, status: finalStatus, published_at: published_at ?? (finalStatus === 'published' ? new Date() : null),
+      placements: placements ?? ["latest_news"],
       translationValues, topic_ids, tag_ids,
       translation_status: translationStatus,
     });
@@ -278,7 +281,7 @@ class ArticleCommandDomain {
   async updateArticle(payload) {
     const {
       id, actor_id, actor_role,
-      category_id, series_id, title, summary,
+      category_id, title, summary,
       content, featured_image, translations, status, published_at,
       topic_ids, tag_ids, placements,
       ip_address, user_agent,
@@ -299,8 +302,15 @@ class ArticleCommandDomain {
     }
 
     const nextStatus = status !== undefined ? status : article.status;
+    if (status !== undefined && status !== article.status) {
+      if (actor_role !== 'superadmin' && !['draft','review'].includes(status)) return wrapper.error(new ForbiddenError('Only superadmin can publish or schedule articles'));
+      if (!(ALLOWED_TRANSITIONS[article.status] || []).includes(status)) return wrapper.error(new BadRequestError(`Cannot transition from '${article.status}' to '${status}'`));
+    }
+    if (nextStatus === 'scheduled' && !(published_at || article.published_at)) return wrapper.error(new BadRequestError('Scheduled articles require a publication time'));
+    const effectivePublishedAt = published_at ?? article.published_at ?? (nextStatus === 'published' ? new Date() : null);
     const nextCategoryId =
       category_id !== undefined ? category_id : article.category_id;
+    try { await validateMediaPlacement(this.db,payload,nextCategoryId); } catch(error) { return wrapper.error(error); }
     const categoryError = this.requireCategoryForStatus(nextStatus, nextCategoryId);
     if (categoryError) return categoryError;
 
@@ -312,9 +322,8 @@ class ArticleCommandDomain {
     if (content !== undefined) updatedFields.push("content");
     if (featured_image !== undefined) updatedFields.push("featured_image");
     if (status !== undefined) updatedFields.push("status");
-    if (published_at !== undefined) updatedFields.push("published_at");
+    if (published_at !== undefined || (nextStatus === 'published' && !article.published_at)) updatedFields.push("published_at");
     if (category_id !== undefined) updatedFields.push("category_id");
-    if (series_id !== undefined) updatedFields.push("series_id");
     if (placements !== undefined) updatedFields.push("placements");
 
     const effectiveTitle = title !== undefined ? title : article.title;
@@ -381,16 +390,16 @@ class ArticleCommandDomain {
       updatedFields.push("translation_status");
     }
 
-    if (updatedFields.length === 0 && topic_ids === undefined && tag_ids === undefined) {
+    if (updatedFields.length === 0 && topic_ids === undefined && tag_ids === undefined && payload.media_placement===undefined && payload.headline_position===undefined) {
       return wrapper.error(new BadRequestError("At least one field must be provided"));
     }
 
     const slug = title ? generateSlug(title) : undefined;
 
     const updateResult = await this.command.updateArticle({
-      imageMetadata: payload,
-      id, category_id, series_id, title, slug,
-      summary, content, featured_image, placements, translationValues, status, published_at,
+      imageMetadata: {...payload,resolved_category_id:nextCategoryId},
+      id, category_id, title, slug,
+      summary, content, featured_image, placements, translationValues, status, published_at: effectivePublishedAt,
       topic_ids, tag_ids, updatedFields,
       translation_status: nextTranslationStatus,
     });

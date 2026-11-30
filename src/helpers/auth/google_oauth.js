@@ -40,7 +40,7 @@ const resolveApiBaseUrl = () => {
 };
 
 const apiBaseUrl = resolveApiBaseUrl();
-const callbackURL = `${apiBaseUrl}/api/v1/auth/google/callback`;
+const callbackURL = config.get('/googleAuth/callbackUrl') || `${apiBaseUrl}/api/v1/auth/google/callback`;
 
 if (!clientId || !secretKey || clientId === "your_id" || secretKey === "your_secret") {
   logger.error(

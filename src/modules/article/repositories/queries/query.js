@@ -73,7 +73,7 @@ class Query {
   }
 
   // ─── List Published Articles dengan filter & pagination ───────────────────────
-  async findAllPublishedArticles({ page, limit, search, category_id, topic_id, tag_id, author_id, series_id, placement, sort }) {
+  async findAllPublishedArticles({ page, limit, search, category_id, topic_id, tag_id, author_id, placement, sort }) {
     try {
       const offset = (page - 1) * limit;
       const conditions = [
@@ -103,12 +103,6 @@ class Query {
       if (author_id) {
         conditions.push(`a.author_id = $${idx}`);
         values.push(author_id);
-        idx++;
-      }
-
-      if (series_id) {
-        conditions.push(`a.series_id = $${idx}`);
-        values.push(series_id);
         idx++;
       }
 
@@ -192,7 +186,7 @@ class Query {
   }
 
   // ─── Count Published Articles ─────────────────────────────────────────────────
-  async countAllPublishedArticles({ search, category_id, topic_id, tag_id, author_id, series_id, placement }) {
+  async countAllPublishedArticles({ search, category_id, topic_id, tag_id, author_id, placement }) {
     try {
       const conditions = [
         "a.deleted_at IS NULL",
@@ -221,12 +215,6 @@ class Query {
       if (author_id) {
         conditions.push(`a.author_id = $${idx}`);
         values.push(author_id);
-        idx++;
-      }
-
-      if (series_id) {
-        conditions.push(`a.series_id = $${idx}`);
-        values.push(series_id);
         idx++;
       }
 
@@ -298,7 +286,6 @@ class Query {
           a.updated_at,
           a.author_id,
           a.category_id,
-          a.series_id,
           u.id AS author_id,
           u.full_name AS author_full_name,
           u.email AS author_email,
@@ -315,18 +302,11 @@ class Query {
           c.description_uz AS cat_description_uz,
           c.created_at AS cat_created_at,
           c.updated_at AS cat_updated_at,
-          s.id AS series_id,
-          s.name AS series_name,
-          s.slug AS series_slug,
-          s.description AS series_description,
-          s.image AS series_image,
-          s.created_at AS series_created_at,
           (SELECT COUNT(*)::int FROM article_views av WHERE av.article_id = a.id) AS view_count,
           (SELECT COUNT(*)::int FROM article_shares ash WHERE ash.article_id = a.id) AS share_count
         FROM articles a
         INNER JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
-        LEFT JOIN series s ON s.id = a.series_id
         WHERE a.id = $1
           AND a.deleted_at IS NULL
         LIMIT 1
@@ -372,7 +352,6 @@ class Query {
           a.updated_at,
           a.author_id,
           a.category_id,
-          a.series_id,
           u.id AS author_id,
           u.full_name AS author_full_name,
           u.email AS author_email,
@@ -389,18 +368,11 @@ class Query {
           c.description_uz AS cat_description_uz,
           c.created_at AS cat_created_at,
           c.updated_at AS cat_updated_at,
-          s.id AS series_id,
-          s.name AS series_name,
-          s.slug AS series_slug,
-          s.description AS series_description,
-          s.image AS series_image,
-          s.created_at AS series_created_at,
           (SELECT COUNT(*)::int FROM article_views av WHERE av.article_id = a.id) AS view_count,
           (SELECT COUNT(*)::int FROM article_shares ash WHERE ash.article_id = a.id) AS share_count
         FROM articles a
         INNER JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
-        LEFT JOIN series s ON s.id = a.series_id
         WHERE (a.slug = $1 OR a.slug_en = $1 OR a.slug_uz = $1)
           AND a.status = 'published'
           AND a.translation_status = 'ready'
@@ -571,7 +543,7 @@ class Query {
   // ─── List Manage Articles (semua author, semua status) ────────────────────────
   // Dipakai CMS editorial: superadmin & author bisa melihat seluruh artikel.
   // Kontrol edit/hapus/ubah-status tetap divalidasi ownership di command domain.
-  async findManageArticles({ page, limit, search, status, author_id, category_id, topic_id, tag_id, series_id }) {
+  async findManageArticles({ page, limit, search, status, author_id, category_id, topic_id, tag_id }) {
     try {
       const offset = (page - 1) * limit;
       const conditions = ["a.deleted_at IS NULL"];
@@ -602,12 +574,6 @@ class Query {
       if (category_id) {
         conditions.push(`a.category_id = $${idx}`);
         values.push(category_id);
-        idx++;
-      }
-
-      if (series_id) {
-        conditions.push(`a.series_id = $${idx}`);
-        values.push(series_id);
         idx++;
       }
 
@@ -681,7 +647,7 @@ class Query {
   }
 
   // ─── Count Manage Articles ────────────────────────────────────────────────────
-  async countManageArticles({ search, status, author_id, category_id, topic_id, tag_id, series_id }) {
+  async countManageArticles({ search, status, author_id, category_id, topic_id, tag_id }) {
     try {
       const conditions = ["a.deleted_at IS NULL"];
       const values = [];
@@ -711,12 +677,6 @@ class Query {
       if (category_id) {
         conditions.push(`a.category_id = $${idx}`);
         values.push(category_id);
-        idx++;
-      }
-
-      if (series_id) {
-        conditions.push(`a.series_id = $${idx}`);
-        values.push(series_id);
         idx++;
       }
 

@@ -2,7 +2,8 @@ const { createHmac, timingSafeEqual } = require("node:crypto");
 const { imageSize } = require("image-size");
 const config = require("../../config/global_config");
 
-const RATIOS = { LEADERBOARD: 97 / 25, HERO_BELOW: 16 / 9, IN_FEED: 1, LATEST_VIDEOS: 1 };
+const PROFILES = require('../../config/ad-profiles.json');
+const RATIOS = Object.fromEntries(Object.entries(PROFILES).map(([key,value])=>[key,value.width/value.height]));
 const FORMATS = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", avif: "image/avif" };
 
 function validateDimensions(placement, width, height) {
@@ -11,8 +12,7 @@ function validateDimensions(placement, width, height) {
     throw new Error("Invalid advertisement image dimensions or placement");
   }
   if (Math.abs(width / height / ratio - 1) > 0.005) {
-    const expected = placement === "LEADERBOARD" ? "970×250 (97:25)"
-      : placement === "HERO_BELOW" ? "1280×720 (16:9)" : "1080×1080 (1:1)";
+    const expected = PROFILES[placement].dimensions;
     throw new Error(`Image is ${width}×${height}. This slot requires ${expected}.`);
   }
 }

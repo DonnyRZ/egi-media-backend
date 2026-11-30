@@ -2,6 +2,8 @@ const joi = require("joi");
 const { PLACEMENTS } = require("../commands/command_model");
 
 const listAdsParamType = joi.object({
+  scope: joi.string().valid('homepage','category').default('homepage'),
+  category_id: joi.string().uuid().when('scope',{is:'category',then:joi.required(),otherwise:joi.forbidden()}),
   page: joi.number().integer().min(1).default(1),
   limit: joi.number().integer().min(1).max(100).default(20),
   search: joi.string().trim().max(100).allow("").default(""),
@@ -20,6 +22,8 @@ const getAdParamType = joi.object({
 });
 
 const listActiveByPlacementParamType = joi.object({
+  scope: joi.string().valid('homepage','category').default('homepage'),
+  category_id: joi.string().uuid().when('scope',{is:'category',then:joi.required(),otherwise:joi.forbidden()}),
   placement: joi
     .string()
     .valid(...PLACEMENTS)

@@ -1,7 +1,22 @@
 const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
-const { InternalServerError } = require("../../../../helpers/errors");
+const { InternalServerError, ConflictError } = require("../../../../helpers/errors");
 const ctx = "Article-Command";
+const {mediaPlacementQueries}=require('../../../../helpers/utils/media-placement');
+function editorialQueries(id,payload){
+  const queries=[];
+  if(payload.headline_position!==undefined){
+    queries.push({query:"UPDATE articles SET placements=CASE WHEN headline_position=5 THEN array_remove(placements,'headline') ELSE placements END,headline_position=CASE WHEN headline_position<5 THEN headline_position+1 ELSE NULL END,updated_at=NOW() WHERE id<>$1 AND headline_position>=$2 AND deleted_at IS NULL AND EXISTS(SELECT 1 FROM articles WHERE id=$1 AND 'headline'=ANY(placements) AND headline_position IS DISTINCT FROM $2)",values:[id,payload.headline_position]});
+    queries.push({query:"UPDATE articles SET headline_position=CASE WHEN 'headline'=ANY(placements) THEN $2::smallint ELSE NULL END WHERE id=$1",values:[id,payload.headline_position]});
+  }
+  return [...queries,...mediaPlacementQueries(id,payload)];
+}
+function editorialLocks(categoryId,payload){
+  const locks=[];
+  if(payload.headline_position!==undefined)locks.push({query:'SELECT pg_advisory_xact_lock(73942)'});
+  if(payload.media_placement!==undefined)locks.push({query:'SELECT assert_media_version($1,$2)',values:[categoryId,payload.media_version]});
+  return locks;
+}
 
 const buildRelationInsert = (table, relationColumn, articleId, relationIds) => {
   const placeholders = relationIds.map((_, index) => `($1, $${index + 2})`).join(", ");
@@ -32,7 +47,6 @@ class Command {
     id,
     author_id,
     category_id,
-    series_id,
     title,
     slug,
     summary,
@@ -49,7 +63,7 @@ class Command {
     try {
       const query = `
         INSERT INTO articles (
-          id, author_id, category_id, series_id,
+          id, author_id, category_id,
           title, slug, summary, content,
           featured_image, status, published_at, placements,
           title_en, slug_en, summary_en, content_en,
@@ -58,13 +72,13 @@ class Command {
           created_at, updated_at
         )
         VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-          $13, $14, $15, $16, $17, $18, $19, $20,
-          $21, $22, $23, $24,
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+          $12, $13, $14, $15, $16, $17, $18, $19,
+          $20, $21, $22, $23,
           NOW(), NOW()
         )
         RETURNING
-          id, author_id, category_id, series_id,
+          id, author_id, category_id,
           title, slug, summary, content,
           featured_image, status, published_at, placements,
           title_en, slug_en, summary_en, content_en,
@@ -74,10 +88,10 @@ class Command {
       `;
 
       const values = [
-        id, author_id, category_id || null, series_id || null,
+        id, author_id, category_id || null,
         title, slug, summary || null, content,
         featured_image || null, status, published_at || null,
-        placements && placements.length > 0 ? placements : ["latest_news"],
+        Array.isArray(placements) ? placements : ["latest_news"],
         ...TRANSLATION_COLUMNS.map((col) => translationValues?.[col] ?? null),
         translation_status || "none", imageMetadata.featured_image_alt || null, imageMetadata.featured_image_caption || null, imageMetadata.featured_image_credit || null,
       ];
@@ -93,14 +107,17 @@ class Command {
         queries.push(buildRelationInsert("article_tags", "tag_id", id, tag_ids));
       }
 
-      const results = await this.db.executeTransaction(queries);
+      queries.push(...editorialQueries(id,imageMetadata));
+      const locks=editorialLocks(category_id,imageMetadata);queries.unshift(...locks);
+      const results = await this.db.executeTransaction(queries,{throwOnError:true});
       if (!results || !results[0] || results[0].rowCount === 0) {
         return wrapper.error(new InternalServerError("Unable to create article"));
       }
 
-      return wrapper.data(results[0].rows[0]);
+      return wrapper.data(results[locks.length].rows[0]);
     } catch (error) {
       logger.error(ctx, "insertArticle", "Error inserting article", error);
+      if(error.message==='MEDIA_VERSION_CONFLICT')return wrapper.error(new ConflictError('Pengaturan media berubah. Muat ulang sebelum menyimpan.'));
       return wrapper.error(error);
     }
   }
@@ -109,7 +126,6 @@ class Command {
   async updateArticle({imageMetadata = {},
     id,
     category_id,
-    series_id,
     title,
     slug,
     summary,
@@ -172,11 +188,6 @@ class Command {
         values.push(category_id ?? null);
         idx++;
       }
-      if (updatedFields.includes("series_id")) {
-        setClauses.push(`series_id = $${idx}`);
-        values.push(series_id ?? null);
-        idx++;
-      }
       if (updatedFields.includes("placements")) {
         setClauses.push(`placements = $${idx}`);
         values.push(placements ?? []);
@@ -205,7 +216,7 @@ class Command {
         WHERE id = $${idx}
           AND deleted_at IS NULL
         RETURNING
-          id, author_id, category_id, series_id,
+          id, author_id, category_id,
           title, slug, summary, content,
           featured_image, status, published_at, placements,
           title_en, slug_en, summary_en, content_en,
@@ -236,14 +247,17 @@ class Command {
         }
       }
 
-      const results = await this.db.executeTransaction(queries);
+      queries.push(...editorialQueries(id,imageMetadata));
+      const locks=editorialLocks(category_id || imageMetadata.resolved_category_id,imageMetadata);queries.unshift(...locks);
+      const results = await this.db.executeTransaction(queries,{throwOnError:true});
       if (!results || !results[0] || results[0].rowCount === 0) {
         return wrapper.error("Article not found");
       }
 
-      return wrapper.data(results[0].rows[0]);
+      return wrapper.data(results[locks.length].rows[0]);
     } catch (error) {
       logger.error(ctx, "updateArticle", "Error updating article", error);
+      if(error.message==='MEDIA_VERSION_CONFLICT')return wrapper.error(new ConflictError('Pengaturan media berubah. Muat ulang sebelum menyimpan.'));
       return wrapper.error(error);
     }
   }

@@ -12,6 +12,12 @@ const placementsSchema = joi
   .items(joi.string().valid(...ARTICLE_PLACEMENTS))
   .unique();
 
+const mediaFields = {
+  media_placement: joi.object({slot:joi.string().valid('lead','supporting').required(),position:joi.number().integer().min(1).max(3).required()}).allow(null).optional(),
+  media_version: joi.number().integer().min(1).optional(),
+  headline_position: joi.number().integer().min(1).max(5).allow(null).optional(),
+};
+
 // ─── Translations ─────────────────────────────────────────────────────────────
 // Indonesian (id) is the primary language and lives in the top-level fields.
 // English (en) and Uzbek (uz) are optional. A translation is only meaningful when
@@ -34,9 +40,10 @@ const updateTranslationEntry = joi
 
 // ─── Create Article ───────────────────────────────────────────────────────────
 const createArticleParamType = joi.object({
+  ...mediaFields,
+  actor_role: joi.string().required(),
   author_id: joi.string().uuid().required(),
   category_id: joi.string().uuid().optional().allow(null),
-  series_id: joi.string().uuid().optional().allow(null),
   title: joi.string().max(255).required(),
   summary: joi.string().optional().allow(null, ""),
   content: joi.string().required(),
@@ -63,11 +70,11 @@ const createArticleParamType = joi.object({
 
 // ─── Update Article ───────────────────────────────────────────────────────────
 const updateArticleParamType = joi.object({
+  ...mediaFields,
   id: joi.string().uuid().required(),
   actor_id: joi.string().uuid().required(),
   actor_role: joi.string().required(),
   category_id: joi.string().uuid().optional().allow(null),
-  series_id: joi.string().uuid().optional().allow(null),
   title: joi.string().max(255).optional(),
   summary: joi.string().optional().allow(null, ""),
   content: joi.string().optional(),

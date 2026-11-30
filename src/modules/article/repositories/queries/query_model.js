@@ -19,7 +19,6 @@ const getArticlesParamType = joi.object({
   topic_id: joi.string().uuid().optional().allow("", null),
   tag_id: joi.string().uuid().optional().allow("", null),
   author_id: joi.string().uuid().optional().allow("", null),
-  series_id: joi.string().uuid().optional().allow("", null),
   placement: joi
     .string()
     .valid(...ARTICLE_PLACEMENTS)
@@ -84,7 +83,6 @@ const getManageArticlesParamType = joi.object({
   category_id: joi.string().uuid().optional().allow("", null),
   topic_id: joi.string().uuid().optional().allow("", null),
   tag_id: joi.string().uuid().optional().allow("", null),
-  series_id: joi.string().uuid().optional().allow("", null),
   lang: localeParam,
 });
 
