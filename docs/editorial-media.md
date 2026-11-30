@@ -26,7 +26,7 @@ Shared write fields: `name`, unique `slug`, optional `description`, optional `tr
 
 ## Images and contextual opinion
 
-Article and Column create/update accept optional `featured_image_alt` (500 characters), `featured_image_caption` (1000) and `featured_image_credit` (500). Omitted values preserve existing data. Public and CMS DTOs include these fields. Columns additionally accept optional `category_id`; the public list can filter by it. Public Column author data includes existing profile avatar/bio for editorial context. Series lists accept `topic_id`.
+Article and Column create/update accept optional `featured_image_alt` (500 characters), `featured_image_caption` (1000) and `featured_image_credit` (500). Omitted values preserve existing data. Public and CMS DTOs include these fields. Columns additionally accept optional `category_id`; the public list can filter by it. Public Column author data includes existing profile avatar/bio for editorial context.
 
 ## Compatibility and recovery
 

@@ -1,8 +1,6 @@
 name: Deploy staging
 
 on:
-  push:
-    branches: [develop]
   workflow_dispatch:
 
 concurrency:
@@ -14,6 +12,7 @@ permissions:
 
 jobs:
   deploy:
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
     name: Deploy backend to staging
     runs-on: ubuntu-latest
     steps:
