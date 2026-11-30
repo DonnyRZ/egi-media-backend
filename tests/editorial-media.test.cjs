@@ -59,12 +59,32 @@ test('saving image metadata with unchanged titles preserves primary and translat
   assert.equal(result.err,null);assert.deepEqual((await pool.query('SELECT slug,slug_en,slug_uz FROM columns WHERE id=$1',[column])).rows[0],{slug:'column-canonical',slug_en:'column-en',slug_uz:'column-uz'});
 });
 test('curation accepts old published article and preserves order',async()=>{
-  const out=await ec.slots(ids.category,{lead_id:ids.articles[21],supporting_ids:[ids.articles[4],ids.articles[3]],editor_ids:[ids.articles[8]]});assert.equal(out.err,null);
+  const version=(await pool.query('SELECT version FROM media_publications WHERE category_id=$1',[ids.category])).rows[0].version;
+  const out=await ec.slots(ids.category,{version,lead_id:ids.articles[21],supporting_ids:[ids.articles[4],ids.articles[3]],editor_ids:[ids.articles[8]]});assert.equal(out.err,null);
   const result=(await eq.category(ids.category)).data;assert.equal(result.lead_id,ids.articles[21]);assert.deepEqual(result.supporting_ids.slice(0,2),[ids.articles[4],ids.articles[3]]);
 });
-test('duplicate opening and unpublished or wrong-category selections are rejected',async()=>{
-  for(const selection of [{lead_id:ids.articles[0],supporting_ids:[ids.articles[0]],editor_ids:[]},{lead_id:ids.articles[22],supporting_ids:[],editor_ids:[]}])assert.ok((await ec.slots(ids.category,selection)).err);
-  assert.ok((await ec.slots(ids.category2,{lead_id:ids.articles[0],supporting_ids:[],editor_ids:[]})).err);
+test('duplicate opening and wrong-category selections are rejected with a current version',async()=>{
+  const version=(await pool.query('SELECT version FROM media_publications WHERE category_id=$1',[ids.category])).rows[0].version;
+  assert.ok((await ec.slots(ids.category,{version,lead_id:ids.articles[0],supporting_ids:[ids.articles[0]],editor_ids:[]})).err);
+  const otherVersion=(await pool.query('SELECT version FROM media_publications WHERE category_id=$1',[ids.category2])).rows[0].version;
+  assert.ok((await ec.slots(ids.category2,{version:otherVersion,lead_id:ids.articles[0],supporting_ids:[],editor_ids:[]})).err);
+});
+test('draft and scheduled curation stay saved while public selection falls back',async()=>{
+  for(const article of [ids.articles[22],ids.articles[23],ids.articles[21]]) {
+    const version=(await pool.query('SELECT version FROM media_publications WHERE category_id=$1',[ids.category])).rows[0].version;
+    const out=await ec.slots(ids.category,{version,lead_id:article,supporting_ids:[],editor_ids:[]});
+    assert.equal(out.err,null);
+    const stored=(await pool.query("SELECT article_id FROM category_editorial_slots WHERE category_id=$1 AND slot='lead'",[ids.category])).rows[0];
+    assert.equal(stored.article_id,article);
+    assert.equal((await eq.category(ids.category)).data.lead_id,article===ids.articles[21]?article:ids.articles[0]);
+  }
+});
+test('stale curation version cannot overwrite a newer editor selection',async()=>{
+  const version=(await pool.query('SELECT version FROM media_publications WHERE category_id=$1',[ids.category])).rows[0].version;
+  const selection={version,lead_id:ids.articles[21],supporting_ids:[ids.articles[4]],editor_ids:[]};
+  assert.equal((await ec.slots(ids.category,selection)).err,null);
+  assert.ok((await ec.slots(ids.category,{...selection,lead_id:ids.articles[3]})).err);
+  assert.equal((await eq.category(ids.category)).data.lead_id,ids.articles[21]);
 });
 test('unpublished pinned lead is replaced at read time',async()=>{
   await pool.query("UPDATE articles SET status='archived' WHERE id=$1",[ids.articles[21]]);assert.equal((await eq.category(ids.category)).data.lead_id,ids.articles[0]);
