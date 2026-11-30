@@ -16,7 +16,7 @@ const express=require('express');
 const cors=require('cors');
 const jwt=require('jsonwebtoken');
 const pool=new Pool({connectionString:process.env.POSTGRESQL_URL});
-const ids={author:randomUUID(),category:randomUUID(),emptyCategory:randomUUID(),topic:randomUUID(),series:randomUUID(),program:randomUUID(),collection:randomUUID(),videos:Array.from({length:10},()=>randomUUID()),articles:Array.from({length:25},()=>randomUUID()),column:randomUUID()};
+const ids={author:randomUUID(),category:randomUUID(),emptyCategory:randomUUID(),topic:randomUUID(),program:randomUUID(),collection:randomUUID(),videos:Array.from({length:10},()=>randomUUID()),articles:Array.from({length:25},()=>randomUUID()),column:randomUUID()};
 const image='http://localhost:3026/images/editorial-preview.png';
 const ok=(res,data,meta)=>res.json({success:true,code:200,message:'Local fixture',data,...(meta?{meta}:{})});
 async function setup(){
@@ -29,12 +29,11 @@ async function setup(){
   await pool.query("INSERT INTO users(id,email,full_name,role) VALUES($1,'editorial-local@example.invalid','Local Editor','superadmin')",[ids.author]);
   for(const [id,name,slug]of [[ids.category,'Bisnis','business'],[ids.emptyCategory,'Teknologi','technology']])await pool.query('INSERT INTO categories(id,name,slug,name_en,name_uz) VALUES($1,$2,$3,$4,$5)',[id,name,slug,name==='Bisnis'?'Business':'Technology',name==='Bisnis'?'Biznes':'Texnologiya']);
   await pool.query("INSERT INTO topics(id,category_id,name,slug) VALUES($1,$2,'Ekonomi kreatif','ekonomi-kreatif')",[ids.topic,ids.category]);
-  await pool.query("INSERT INTO series(id,topic_id,author_id,name,slug,image) VALUES($1,$2,$3,'Masa depan industri kreatif','industri-kreatif',$4)",[ids.series,ids.topic,ids.author,image]);
   const titles=['Sentuhan Techno Craft dan Regenerasi Kriya: INACRAFT October 2026 Resmi Dibuka di JICC','Teknologi membuka peluang baru bagi industri kreatif Indonesia','Pelaku usaha memperluas pasar melalui inovasi dan kolaborasi','Pertumbuhan investasi memberi arah baru bagi ekonomi nasional'];
   const content='<p>Perubahan industri kreatif Indonesia menghubungkan tradisi, teknologi, dan generasi baru. Para pelaku usaha memperluas kolaborasi dan mengembangkan inovasi untuk menghadapi kebutuhan pasar.</p>'.repeat(6);
   for(let i=0;i<ids.articles.length;i++){
     const status=i<20?'published':i===20?'draft':i===21?'review':i===22?'scheduled':'archived';
-    await pool.query(`INSERT INTO articles(id,author_id,category_id,series_id,title,slug,summary,content,featured_image,status,translation_status,published_at,placements,headline_position,title_en,content_en,summary_en,title_uz,content_uz,summary_uz,featured_image_credit) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'ready',now()-($11::int*interval '1 hour'),$12,$13,$14,$8,$7,$15,$8,$7,'Local fixture · supplied photo')`,[ids.articles[i],ids.author,ids.category,i<4?ids.series:null,titles[i%4],`local-story-${i}`,'Perkembangan industri kreatif menghubungkan tradisi, teknologi, dan generasi baru. Liputan untuk membaca perubahan yang sedang terjadi.',content,image,status,i,i===0?['homepage_hero']:i<4?['headline']:['latest_news'],i>0&&i<4?i:null,'Creative industry develops new opportunities '+i,'Ijodiy sanoat uchun yangi imkoniyatlar '+i]);
+    await pool.query(`INSERT INTO articles(id,author_id,category_id,title,slug,summary,content,featured_image,status,translation_status,published_at,placements,headline_position,title_en,content_en,summary_en,title_uz,content_uz,summary_uz,featured_image_credit) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'ready',now()-($10::int*interval '1 hour'),$11,$12,$13,$7,$6,$14,$7,$6,'Local fixture · supplied photo')`,[ids.articles[i],ids.author,ids.category,titles[i%4],`local-story-${i}`,'Perkembangan industri kreatif menghubungkan tradisi, teknologi, dan generasi baru. Liputan untuk membaca perubahan yang sedang terjadi.',content,image,status,i,i===0?['homepage_hero']:i<4?['headline']:['latest_news'],i>0&&i<4?i:null,'Creative industry develops new opportunities '+i,'Ijodiy sanoat uchun yangi imkoniyatlar '+i]);
     if(i<12)await pool.query('INSERT INTO article_topics(article_id,topic_id) VALUES($1,$2)',[ids.articles[i],ids.topic]);
   }
   await pool.query("INSERT INTO user_profiles(user_id,bio) VALUES($1,'Analisis industri dan ekonomi kreatif.')",[ids.author]);
@@ -64,7 +63,7 @@ async function setup(){
   app.get('/__qa/ids',(req,res)=>res.json(ids));
   app.post('/__qa/count/:count',async(req,res)=>{const count=Number(req.params.count);if(![0,1,2,5,20].includes(count))return res.sendStatus(400);await pool.query("UPDATE articles SET status=CASE WHEN array_position($1::uuid[],id)<=$2 THEN 'published'::article_status ELSE 'draft'::article_status END WHERE author_id=$3",[ids.articles,count,ids.author]);res.json({count});});
   app.use('/api/v1/notifications',(req,res)=>ok(res,{items:[],unread_count:0,meta:{total:0}}));
-  for(const route of ['editorial_media','article','column','category','topic','series','youtube','user_topic_subscription'])require('../src/routes/'+route)(app);
+  for(const route of ['editorial_media','article','column','category','topic','youtube','user_topic_subscription'])require('../src/routes/'+route)(app);
   app.get('/api/v1/social-media-links',(req,res)=>ok(res,[]));app.get('/api/v1/team-members',(req,res)=>ok(res,[]));app.get('/api/v1/ads',(req,res)=>ok(res,[]));
   app.use((err,req,res,next)=>{console.error(err.message);res.status(500).json({success:false,message:err.message});});
   fs.writeFileSync(fixtureFile,JSON.stringify(ids));

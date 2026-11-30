@@ -45,6 +45,7 @@ before(async () => {
   await pg.exec("CREATE UNIQUE INDEX idx_ads_placement_unique ON ads(placement)");
   await pg.query("INSERT INTO ads(id,title,image_url,target_url,placement,is_active,clicks,impressions) VALUES ($1,'Legacy partner','/old.png','https://example.test','IN_FEED',true,7,11),($2,'Sidebar legacy','/sidebar.png','https://example.test','SIDEBAR_RECTANGLE',false,3,5)", ['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222']);
   await pg.exec(migration);
+  await pg.exec("ALTER TABLE ads ADD COLUMN scope varchar(20) NOT NULL DEFAULT 'homepage'; ALTER TABLE ads ADD COLUMN category_id uuid;");
   listener = app.listen(0, '127.0.0.1'); await new Promise(resolve => listener.once('listening', resolve));
   base = `http://127.0.0.1:${listener.address().port}`;
 });
@@ -62,10 +63,10 @@ test('additive migration preserves legacy IDs, images and counters; exactly thre
   assert.equal(rows.find(row => row.placement === 'LATEST_VIDEOS').is_active, false);
 });
 test('upload validates actual binary dimensions, ratio, role and preserves bytes', async () => {
-  assert.equal((await upload('LEADERBOARD', 970, 250)).status, 201);
-  const valid = await upload('IN_FEED', 1080, 1080); assert.equal(valid.status, 201);
-  assert.equal(valid.body.data.width, 1080); assert.equal(valid.body.data.height, 1080);
-  assert.deepEqual([...objects.values()].find(value => value.readUInt32BE(16) === 1080), png(1080, 1080));
+  assert.equal((await upload('LEADERBOARD', 1800, 240)).status, 201);
+  const valid = await upload('IN_FEED', 1080, 1440); assert.equal(valid.status, 201);
+  assert.equal(valid.body.data.width, 1080); assert.equal(valid.body.data.height, 1440);
+  assert.deepEqual([...objects.values()].find(value => value.readUInt32BE(16) === 1080), png(1080, 1440));
   assert.equal((await upload('LEADERBOARD', 1280, 720)).status, 400);
   assert.equal((await upload('IN_FEED', 970, 250)).status, 400);
   assert.equal((await upload('IN_FEED', 1280, 720)).status, 400);
@@ -73,11 +74,16 @@ test('upload validates actual binary dimensions, ratio, role and preserves bytes
   assert.equal((await upload('LATEST_VIDEOS', 1080, 1080, 'author')).status, 403);
   assert.equal((await upload('UNKNOWN', 1280, 720)).status, 400);
 });
-test('one uploaded creative can fill two slots with independent counters; receipts reject forgery', async () => {
-  const { body } = await upload('IN_FEED', 1080, 1080);
+test('placements validate distinct creatives and retain independent counters; receipts reject forgery', async () => {
+  const { body } = await upload('IN_FEED', 1080, 1440);
   const payload = { title: 'Shared local creative', image_url: body.data.url, image_receipt: body.data.image_receipt, target_url: 'https://example.test', is_active: true };
   const newsId = '11111111-1111-4111-8111-111111111111', videoId = '00000000-0000-4000-8000-000000004005';
-  assert.equal((await write(newsId, payload)).status, 200); assert.equal((await write(videoId, payload)).status, 200);
+  assert.equal((await write(newsId, payload)).status, 200);
+  assert.equal((await write(videoId, payload)).status, 400);
+  const videoUpload = await upload('LATEST_VIDEOS', 1080, 1620);
+  assert.equal(videoUpload.status, 201);
+  const videoPayload = { ...payload, image_url: videoUpload.body.data.url, image_receipt: videoUpload.body.data.image_receipt };
+  assert.equal((await write(videoId, videoPayload)).status, 200);
   assert.equal((await write(videoId, { ...payload, image_url: 'https://example.test/forged.png' })).status, 400);
   assert.equal((await write(videoId, { ...payload, image_receipt: 'tampered.invalid' })).status, 400);
   assert.equal((await write(videoId, { ...payload, placement: 'IN_FEED' })).status, 400);
@@ -107,6 +113,6 @@ test('existing banner receipt survives the ratio change; replacement must follow
   assert.equal((await write(id, payload)).status, 200);
   assert.equal((await write(id, { ...payload, image_receipt: 'tampered.invalid' })).status, 400);
   assert.equal((await upload('LEADERBOARD', 1920, 367)).status, 400);
-  const replacement = await upload('LEADERBOARD', 970, 250);
+  const replacement = await upload('LEADERBOARD', 1800, 240);
   assert.equal((await write(id, { ...payload, image_url: replacement.body.data.url, image_receipt: replacement.body.data.image_receipt })).status, 200);
 });
