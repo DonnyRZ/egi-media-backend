@@ -261,28 +261,9 @@ Berisi business logic untuk proses query.
 
 ## Branch
 
-Sebelum melakukan perubahan kode:
+Sesuai instruksi pemilik project pada 30 November 2026, EGI Media memakai commit dan push langsung ke `main`, tanpa Pull Request. Aturan ini berlaku untuk frontend dan backend.
 
-Selalu buat branch baru dari:
-
-```
-develop
-```
-
-Lalu pull develop terlebih dahulu, baru buat branch baru.
-
-Format branch:
-
-```
-feature/nama-fitur
-fix/nama-perbaikan
-refactor/nama-refactor
-docs/nama-dokumentasi
-chore/nama-task
-ci/nama-ci
-```
-
-AI tidak boleh bekerja langsung pada branch `develop`.
+Periksa working tree, fetch origin, dan gunakan main yang sudah diperbarui secara fast-forward. Pertahankan perubahan lokal dan pekerjaan di worktree lain. Jangan force-push, rebase, atau menimpa riwayat. Jika branch divergen, periksa dan rekonsiliasi dengan aman.
 
 ---
 
@@ -327,13 +308,7 @@ refactor(job): simplify query handler
 
 ## Push
 
-AI tidak boleh melakukan push ke branch `develop`.
-
-Push hanya dilakukan ke branch feature.
-
-Merge ke `develop` hanya melalui Pull Request setelah proses review.
-
-Staging API ter-deploy otomatis dari `develop`. Lihat `.agents/DEPLOY.md`. Jangan deploy production dari `develop`.
+Setelah pemeriksaan yang sesuai lulus, commit dan push langsung ke `origin/main`. Jangan membuat PR kecuali diminta eksplisit. Deploy yang diminta memakai commit main yang sudah dipush ke production `https://egi-media.com`; lihat `docs/production-release.md`. Jangan mengaktifkan workflow/timer staging lama atau menimpa data production saat rilis kode.
 
 ---
 

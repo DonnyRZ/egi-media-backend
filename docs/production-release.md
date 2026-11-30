@@ -4,9 +4,11 @@
 production. CMS backend: `/var/www/egi-media/cms/backend`, loopback port 5002,
 systemd `egi-media-cms-backend`, app-specific Node.js 24 runtime.
 
-Continue using feature branches and pull requests to `develop`. An explicitly
-authorized manual release deploys an exact pushed commit; do not merge PRs or
-pull moving feature branches on the VPS. Record the SHA and archive checksum.
+The owner requires direct commits and pushes to `main` for EGI Media, without
+pull requests (instruction dated 2026-11-30). Fetch first, preserve local work,
+and use fast-forward updates without force-pushing. Deploy an exact pushed
+`main` commit, recording its SHA and archive checksum; do not pull moving
+branches on the VPS.
 
 The staging process in `.agents/DEPLOY.md` is retired. Its workflow requires manual
 dispatch and `STAGING_DEPLOY_ENABLED=true`; keep that variable unset for the
