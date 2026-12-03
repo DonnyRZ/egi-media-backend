@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "operation": "curate_homepage_hero",
+  "effectiveDate": "2026-12-03",
+  "placement": "homepage_hero",
+  "target": {
+    "id": "9a9e11fd-b121-4bb3-ad55-525655be04f3",
+    "title": "Danantara Catat Laba Bersih Rp203,4 Triliun Sepanjang 2025",
+    "publishedAt": "2026-12-01T06:54:24.575Z"
+  },
+  "removeFrom": [
+    {
+      "id": "c2e012c1-5d35-4e9e-b0f7-66c087510c19",
+      "title": "Wajib Punya! 3 Rekomendasi Parfum Lokal Mewah di Bawah Rp200 Ribu"
+    }
+  ],
+  "preserveOtherPlacements": true,
+  "preserveArticleContent": true,
+  "rationale": "Feature a recently published national economic report from the existing catalogue in place of the older perfume feature. This is an editorial relevance choice, not a claim about measured virality.",
+  "deployment": "Apply the placement changes through the production editorial API. The CMS remains the source of truth; no frontend article ID is hardcoded."
+}
