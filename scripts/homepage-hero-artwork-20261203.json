@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "operation": "replace_article_featured_image",
+  "articleId": "9a9e11fd-b121-4bb3-ad55-525655be04f3",
+  "articleTitle": "Danantara Catat Laba Bersih Rp203,4 Triliun Sepanjang 2025",
+  "asset": "ops/editorial-artwork/danantara-hero-hd-v1.jpg",
+  "assetSha256": "264d89cdfdc9d897b7fecaec29e14801c62818df0db7a706c52890e1a174ebdd",
+  "width": 1672,
+  "height": 941,
+  "bytes": 635571,
+  "mimeType": "image/jpeg",
+  "expectedPreviousImage": "https://egi-media.com/uploads/articles/2026/2987a7408eb93ebb51d24c9e201480ddd0cae3f29428cc3cd16ad8295b2e8629.jpg",
+  "imageAlt": "Sejumlah perwakilan berfoto bersama dalam kegiatan terkait Danantara Indonesia.",
+  "imageCaption": "Dokumentasi terkait Danantara Indonesia. Kualitas gambar ditingkatkan dengan AI.",
+  "imageCredit": "Materi gambar dari redaksi; peningkatan kualitas dengan ImageGen.",
+  "generation": {
+    "mode": "built-in ImageGen edit",
+    "useCase": "identity-preserve photographic restoration",
+    "sourceResolution": { "width": 1280, "height": 720 },
+    "nativeOutputResolution": { "width": 1672, "height": 941 },
+    "postProcessing": "JPEG web export at quality 95, 4:4:4 chroma. Native resolution retained; no additional upscaling, sharpening, cropping or composition edits.",
+    "prompt": "Use case: identity-preserve photographic restoration. Image 1 is the exact EDIT TARGET, an existing documentary group photograph for a Danantara news article. Enhance this SAME photograph to clean high-definition photographic quality. Preserve the identities and facial structures of all five men exactly; preserve their ages, expressions, glasses, hairstyles, skin tone, poses, hands, clothing, batik motifs, positions, body proportions, the central document, room, projected backdrop and the original framing. Change only image quality: carefully remove JPEG compression artifacts, mild blur and noise, recover restrained natural photographic detail, improve edge clarity and subtle tonal balance. Keep realistic skin and fabric, no plastic skin, no beauty retouching or stylization. Do not add, remove, replace or invent any people, objects, text, logos, signatures or document information. Existing unreadable fine text must remain indistinct rather than being invented. The five faces must remain recognizably the exact same individuals. Keep the complete original 16:9 landscape composition with no crop or added padding. Intended use: large news homepage hero. Output high resolution, ideally 3840x2160, minimum 1920x1080 if supported, with crisp but natural detail. Return only the restored photograph, no frame, no collage, no captions, no watermark."
+  },
+  "preserveOriginalAsset": true,
+  "preserveArticleTextTranslationsAndPlacements": true,
+  "deployment": "Upload this versioned asset through the production CMS upload API and update only the article image fields. Keep the previous image stored."
+}
