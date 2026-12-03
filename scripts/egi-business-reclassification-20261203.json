@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "operation": "reclassify_existing_egi_articles",
+  "effectiveDate": "2026-12-03",
+  "targetCategory": {
+    "id": "00000000-0000-4000-8000-000000000031",
+    "slug": "business",
+    "name": "Bisnis"
+  },
+  "expectedSourceCategoryId": "00000000-0000-4000-8000-000000000033",
+  "articles": [
+    {
+      "id": "78042bb7-e1fd-4631-890b-816d24ebdbaf",
+      "title": "Dubes RI untuk Uzbekistan dan CEO EGI Resources Bahas Penguatan Kerja Sama Pariwisata"
+    },
+    {
+      "id": "1203fe6d-2482-4c9c-b634-172c49821f2a",
+      "title": "EGI Resources Jajaki Kolaborasi Wisata Religi Uzbekistan Bersama Menteri Haji dan Umrah"
+    },
+    {
+      "id": "f07c1e68-dee8-4931-a456-47f8213c18d1",
+      "title": "Muhammad Zaitun Rasmin Kunjungi Kantor EGI Resources, Bahas Potensi Wisata Religi Uzbekistan"
+    },
+    {
+      "id": "aa0c6d04-96ad-47f5-ab79-856e34fef3ad",
+      "title": "EGI Resources dan Dubes RI untuk Ukraina Bahas Proyek Strategis Pengolahan Mineral Langka, Perkuat Kerja Sama Teknologi"
+    },
+    {
+      "id": "7ffd137b-6946-47ad-a899-3fe98b323e14",
+      "title": "Chairman Tabung Haji Malaysia Terkesan dengan Hadith Hotel, EGI Resources Jajaki Kerja Sama Wisata Religi Uzbekistan"
+    }
+  ],
+  "alreadyInBusiness": [
+    {
+      "id": "3fef03db-def4-4954-a2e5-094acb1d23af",
+      "title": "Duta Besar Rusia Kunjungi EGI Resources, Bahas Peluang Investasi dan Kerja Sama Bisnis"
+    }
+  ],
+  "preserveArticleIdsSlugsTextTranslationsImagesAndHomepagePlacements": true,
+  "topicPolicy": "Keep existing topics only when they belong to Bisnis. Do not invent or assign new topics during this category-only update.",
+  "deployment": "Apply category_id updates through the production editorial API. Existing database triggers remove references owned by the former media in the same article transaction. Keep backups and verify public ID/EN/UZ results."
+}
