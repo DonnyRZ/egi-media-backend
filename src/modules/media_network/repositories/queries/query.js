@@ -74,4 +74,6 @@ class Query {
       JOIN media_publications m ON m.category_id=s.category_id WHERE s.article_id=$1 AND s.slot IN ('lead','supporting')`,[id]);
   }
 }
+Query.ARTICLE_COLUMNS=ARTICLE_COLUMNS;
+Query.ELIGIBLE=ELIGIBLE;
 module.exports=Query;

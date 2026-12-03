@@ -2,7 +2,7 @@ const Query=require('../queries/query');
 const {BadRequestError,ConflictError,InternalServerError}=require('../../../../helpers/errors');
 class Domain {
   constructor(db){this.db=db;this.query=new Query(db);}
-  async save(key,payload){
+  async save(key,payload,transactionTail=[]){
     const current=await this.query.publication(key);
     if(!current)throw new BadRequestError('Media not found');
     if(current.version!==payload.version)throw new ConflictError('Pengaturan media berubah. Muat ulang sebelum menyimpan.');
@@ -34,7 +34,7 @@ class Domain {
       payload.viral_ids.forEach((id,index)=>{if(id)queries.push({query:"INSERT INTO category_editorial_slots(category_id,slot,position,article_id) VALUES($1,'viral',$2,$3)",values:[current.id,index+1,id]});});
     }
     for(const t of payload.topics)queries.push({query:'UPDATE topics SET navigation_order=$2,navigation_active=$3 WHERE id=$1 AND category_id=$4',values:[t.id,t.navigation_order,t.navigation_active,current.id]});
-    const result=await this.db.executeTransaction(queries);
+    const result=await this.db.executeTransaction([...queries,...transactionTail],{throwOnError:transactionTail.length>0});
     if(!result){const next=await this.query.publication(key);if(next.version!==payload.version)throw new ConflictError('Pengaturan media berubah. Muat ulang.');throw new InternalServerError('Could not save media');}
     return {version:result[1].rows[0].version};
   }

@@ -20,6 +20,7 @@ const NewsFeed = require("./news_feed");
 const Profesional = require("./profesional");
 
 module.exports = (server) => {
+  require('./editorial_curation')(server);
   require('./media_network')(server);
   require("./editorial_media")(server);
   Auth(server);

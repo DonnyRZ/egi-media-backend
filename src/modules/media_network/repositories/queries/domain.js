@@ -26,26 +26,28 @@ class Domain {
     const article=this.mapper.mapListItem(row,lang);
     return {...article,author:{id:row.author_id,full_name:'Tim Redaksi'},category:{...article.category,slug:row.category_slug},topic_name:row['topic_name_'+lang]||row.topic_name};
   }
-  async landing(key,{lang='id',layout='desktop'}={}){
-    const media=await this.profile(key,lang);
+  async landing(key,{lang='id',layout='desktop'}={},profileOverride=null){
+    const media=profileOverride||await this.profile(key,lang);
     const asOf=new Date().toISOString();const pageSize=layout==='compact'?3:4;
     const used=[];
     const take=async(options)=>{
-      let rows=await this.query.articles(media.id,{...options,asOf,exclude:[...used,...(options.avoid||[])]});
-      if(!rows.length&&options.avoid?.length)rows=await this.query.articles(media.id,{...options,asOf,exclude:used});
+      let rows=await this.query.articles(media.id,{...options,asOf,exclude:[...used,...(options.avoid||[]),...(options.reserve||[])]});
+      if(!rows.length&&options.avoid?.length)rows=await this.query.articles(media.id,{...options,asOf,exclude:[...used,...(options.reserve||[])]});
       used.push(...rows.map(a=>a.id));return rows.map(a=>this.mapArticle(a,lang));
     };
     const leadPin=media.slots.find(s=>s.slot==='lead');
     const supportPins=media.slots.filter(s=>s.slot==='supporting'&&s.position<=3);
-    const lead=(await take({preferred:leadPin?[leadPin.article_id]:[],avoid:leadPin?[]:supportPins.map(s=>s.article_id),limit:1}))[0]||null;
+    const viralPins=media.slots.filter(s=>s.slot==='viral'&&s.position<=3).sort((a,b)=>a.position-b.position).map(s=>s.article_id);
+    const openingPins=[leadPin?.article_id,...supportPins.map(s=>s.article_id)];
+    const reserve=viralPins.filter(id=>!openingPins.includes(id));
+    const lead=(await take({preferred:leadPin?[leadPin.article_id]:[],avoid:leadPin?[]:supportPins.map(s=>s.article_id),reserve,limit:1}))[0]||null;
     const supporting=[];
     for(let position=1;position<=3;position++){
       const pin=supportPins.find(s=>s.position===position);
-      const items=await take({preferred:pin?[pin.article_id]:[],avoid:supportPins.filter(s=>s.position>position).map(s=>s.article_id),limit:1});
+      const items=await take({preferred:pin?[pin.article_id]:[],avoid:supportPins.filter(s=>s.position>position).map(s=>s.article_id),reserve,limit:1});
       supporting.push(...items);
     }
     // Viral is a manual publication-specific selection, without an automatic fill.
-    const viralPins=media.slots.filter(s=>s.slot==='viral'&&s.position<=3).sort((a,b)=>a.position-b.position).map(s=>s.article_id);
     const viral=await take({preferred:viralPins,onlyPreferred:true,limit:3});
     const latest=await take({limit:pageSize});
     const modules=[];
