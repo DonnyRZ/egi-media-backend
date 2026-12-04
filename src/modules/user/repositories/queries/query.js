@@ -4,6 +4,7 @@ const {
   emailLookupCandidates,
 } = require("../../../../helpers/utils/crypto_helper");
 const ctx = "User-Query";
+const { InternalServerError } = require("../../../../helpers/errors");
 
 class Query {
   constructor(db) {
@@ -46,6 +47,19 @@ class Query {
     if (sort === "oldest") return "u.created_at ASC, u.full_name ASC, u.id ASC";
     if (sort === "name") return "u.full_name ASC, u.created_at DESC, u.id ASC";
     return "u.created_at DESC, u.full_name ASC, u.id ASC";
+  }
+
+  async findDirectoryCandidates({ role }) {
+    const conditions = ["u.deleted_at IS NULL"], values = [];
+    if (role) { conditions.push("u.role = $1"); values.push(role); }
+    const result = await this.db.executeQuery(`
+      SELECT u.id, u.email, u.full_name, u.role, u.login_provider,
+        u.email_verified_at, u.last_login_at, u.created_at, u.updated_at
+      FROM users u WHERE ${conditions.join(" AND ")}
+      ORDER BY u.created_at DESC, u.id ASC
+    `, values);
+    if (!result) return wrapper.error(new InternalServerError("Could not load users"));
+    return wrapper.data(result.rows);
   }
 
   // ─── List Users dengan pagination, search, filter role, sort ───────────────

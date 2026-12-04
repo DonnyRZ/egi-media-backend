@@ -12,6 +12,7 @@ class UserQueryDomain {
   // ─── List Users dengan pagination ──────────────────────────────────────────
   async getUsers(payload) {
     const { page, limit, search, role, sort } = payload;
+    if (search || sort === "name") return this.searchDirectory(payload);
 
     const [usersResult, countResult] = await Promise.all([
       this.query.findAllUsers({ page, limit, search, role, sort }),
@@ -42,6 +43,24 @@ class UserQueryDomain {
         total_pages,
       },
     });
+  }
+
+  async searchDirectory({ page, limit, search, role, sort }) {
+    const result = await this.query.findDirectoryCandidates({ role });
+    if (result.err) return result;
+    // DB.executeQuery decrypts legacy/current encrypted fields. Match and page
+    // that readable data; ILIKE against stored ciphertext cannot match email.
+    const needle = String(search || "").trim().toLowerCase();
+    const users = result.data.filter(user => !needle || [user.full_name, user.email]
+      .some(value => String(value || "").toLowerCase().includes(needle)));
+    if (sort === "name") users.sort((a, b) =>
+      String(a.full_name || "").localeCompare(String(b.full_name || ""), "id", { sensitivity: "base" }) || a.id.localeCompare(b.id));
+    else if (sort === "oldest") users.sort((a, b) =>
+      new Date(a.created_at) - new Date(b.created_at) || a.id.localeCompare(b.id));
+    const total = users.length, offset = (page - 1) * limit;
+    return wrapper.data({ items: users.slice(offset, offset + limit), meta: {
+      total, page, limit, total_pages: Math.ceil(total / limit),
+    } });
   }
 
   // ─── Get Detail User By ID ──────────────────────────────────────────────────
