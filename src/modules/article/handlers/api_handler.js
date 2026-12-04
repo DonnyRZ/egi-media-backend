@@ -139,6 +139,7 @@ const getManageArticles = async (req, res) => {
     page: req.query.page,
     limit: req.query.limit,
     search: req.query.search,
+    sort: req.query.sort,
     status: req.query.status,
     author_id: req.query.author_id,
     category_id: req.query.category_id,

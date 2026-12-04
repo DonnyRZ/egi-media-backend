@@ -91,3 +91,21 @@ test('public, saved and personalized feeds and their counts share publication el
     assert.equal((await count()).data, 1);
   }
 });
+
+test('editorial search and all sort modes apply across the full catalog before pagination',async()=>{
+  await pg.exec("UPDATE articles SET title='ZZZ-'||title,created_at='1950-01-01'");
+  for(const [index,title,date,en]of [[0,'Alpha newsroom','1900-01-01','Zulu translation'],[1,'Beta newsroom','2000-01-01','Alpha translation'],[2,'Gamma newsroom','2020-01-01',null]]){
+    await pg.query('UPDATE articles SET title=$2,created_at=$3,title_en=$4 WHERE id=$1',[fixtures[index].id,title,date,en]);
+  }
+  await pg.query('INSERT INTO article_views(article_id) VALUES($1),($1),($1),($2)',[fixtures[2].id,fixtures[0].id]);
+  const filter={page:1,limit:1};
+  for(const [sort,expected]of [['newest',2],['oldest',0],['title',0],['views',2]]){
+    const result=await domain.getManageArticles({...filter,sort});assert.equal(result.err,null);assert.equal(result.data.items[0].id,fixtures[expected].id,sort);assert.equal(result.data.meta.total,fixtures.length-1);
+  }
+  const views=await domain.getManageArticles({...filter,sort:'views'});assert.equal(views.data.items[0].view_count,3);
+  const second=await domain.getManageArticles({...filter,page:2,sort:'views'});assert.equal(second.data.items[0].id,fixtures[0].id);assert.equal(second.data.items[0].view_count,1);
+  const translated=await domain.getManageArticles({...filter,sort:'title',lang:'en'});assert.equal(translated.data.items[0].id,fixtures[1].id);assert.equal(translated.data.items[0].title,'Alpha translation');
+  const search=await domain.getManageArticles({...filter,sort:'newest',search:'Alpha newsroom'});assert.equal(search.data.items[0].id,fixtures[0].id);assert.equal(search.data.meta.total,1);
+  const empty=await domain.getManageArticles({...filter,search:'no matching newsroom item'});assert.equal(empty.data.items.length,0);assert.equal(empty.data.meta.total,0);
+  const model=require('../src/modules/article/repositories/queries/query_model');assert.ok(model.getManageArticlesParamType.validate({sort:'title; DROP TABLE articles'}).error);
+});

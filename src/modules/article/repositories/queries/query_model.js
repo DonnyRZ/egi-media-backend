@@ -74,6 +74,7 @@ const getManageArticlesParamType = joi.object({
   page: joi.number().integer().min(1).default(1),
   limit: joi.number().integer().min(1).max(100).default(20),
   search: joi.string().optional().allow("", null),
+  sort: joi.string().valid("newest", "oldest", "title", "views").optional(),
   status: joi
     .string()
     .valid("draft", "review", "scheduled", "published", "archived")

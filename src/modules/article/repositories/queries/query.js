@@ -550,7 +550,7 @@ class Query {
   // ─── List Manage Articles (semua author, semua status) ────────────────────────
   // Dipakai CMS editorial: superadmin & author bisa melihat seluruh artikel.
   // Kontrol edit/hapus/ubah-status tetap divalidasi ownership di command domain.
-  async findManageArticles({ page, limit, search, status, author_id, category_id, topic_id, tag_id }) {
+  async findManageArticles({ page, limit, search, sort, status, author_id, category_id, topic_id, tag_id, lang }) {
     try {
       const offset = (page - 1) * limit;
       const conditions = ["a.deleted_at IS NULL"];
@@ -604,6 +604,18 @@ class Query {
 
       const whereClause = `WHERE ${conditions.join(" AND ")}`;
 
+      const titleColumn = lang === "en" ? "COALESCE(NULLIF(a.title_en, ''), a.title)"
+        : lang === "uz" ? "COALESCE(NULLIF(a.title_uz, ''), a.title)" : "a.title";
+      const sortOrders = {
+        newest: "a.created_at DESC, a.id DESC",
+        oldest: "a.created_at ASC, a.id ASC",
+        title: `LOWER(${titleColumn}) ASC, a.id ASC`,
+        views: "view_count DESC, a.created_at DESC, a.id DESC",
+      };
+      const orderBy = sortOrders[sort] || (status === "published"
+        ? "a.published_at DESC NULLS LAST, a.created_at DESC, a.id DESC"
+        : "a.updated_at DESC NULLS LAST, a.created_at DESC, a.id DESC");
+
       const query = `
         SELECT
           a.id,
@@ -625,6 +637,7 @@ class Query {
           a.published_at,
           a.created_at,
           a.updated_at,
+          (SELECT COUNT(*)::int FROM article_views av WHERE av.article_id = a.id) AS view_count,
           u.id AS author_id,
           u.full_name AS author_full_name,
           c.id AS category_id,
@@ -635,11 +648,7 @@ class Query {
         INNER JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
         ${whereClause}
-        ${
-          status === "published"
-            ? "ORDER BY a.published_at DESC NULLS LAST, a.created_at DESC"
-            : "ORDER BY a.updated_at DESC NULLS LAST, a.created_at DESC"
-        }
+        ORDER BY ${orderBy}
         LIMIT $${idx} OFFSET $${idx + 1}
       `;
 

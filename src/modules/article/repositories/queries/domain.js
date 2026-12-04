@@ -322,12 +322,12 @@ class ArticleQueryDomain {
 
   // ─── Get Manage Articles (editorial: semua author & status) ─────────────────
   async getManageArticles(payload) {
-    const { page, limit, search, status, author_id, category_id, topic_id, tag_id, lang } = payload;
+    const { page, limit, search, sort, status, author_id, category_id, topic_id, tag_id, lang } = payload;
     const requestedLocale = lang || DEFAULT_LOCALE;
 
     const filters = { search, status, author_id, category_id, topic_id, tag_id };
     const [articlesResult, countResult] = await Promise.all([
-      this.query.findManageArticles({ page, limit, ...filters }),
+      this.query.findManageArticles({ page, limit, sort, lang: requestedLocale, ...filters }),
       this.query.countManageArticles(filters),
     ]);
 
@@ -344,7 +344,10 @@ class ArticleQueryDomain {
     const total = countResult.data;
     const total_pages = Math.ceil(total / limit);
 
-    const items = articlesResult.data.map((row) => this.mapListItem(row, requestedLocale));
+    const items = articlesResult.data.map((row) => ({
+      ...this.mapListItem(row, requestedLocale),
+      view_count: row.view_count ?? 0,
+    }));
 
     logger.info(ctx, "getManageArticles", "Fetched manage articles successfully", { total });
 

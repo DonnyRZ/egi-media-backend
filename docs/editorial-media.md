@@ -16,6 +16,10 @@ CMS draft/review/archive/scheduled detail uses `GET /api/v1/cms/articles/:id?lan
 
 Release the frontend service endpoint change with the backend route. Public readers retain `/api/v1/articles/:id`; article write URLs are unchanged. No schema change or migration is required. Regression: `node --test tests/article-visibility.test.cjs tests/editorial-handlers.test.cjs` (in-memory PostgreSQL; no external service).
 
+## Editorial article search and order
+
+`GET /api/v1/articles/manage` accepts `search` and optional `sort=newest|oldest|title|views`. Filtering and ordering happen before pagination; counts use the same filters. Explicit time order uses creation time, title order follows the requested locale with the existing language fallback, and views use actual `article_views` counts. The private DTO includes `view_count`. Omitting sort preserves the previous publication/update order used by existing catalog callers. Tie-breakers use the article ID. Public list contracts are unchanged. Regression: `node --test tests/article-visibility.test.cjs`.
+
 ## Administrator account audit
 
 Creating an account through `/admin/users`, changing its name/role through `/users/:id`, and soft-deleting it write `CREATE`, `UPDATE`, and `DELETE` entries for resource `User`. The authenticated session supplies the actor ID; a body cannot override it. Before/after data is restricted to name, role, and the deletion marker. Passwords, hashes, tokens and email are excluded.
