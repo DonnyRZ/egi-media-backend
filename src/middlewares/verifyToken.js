@@ -1,8 +1,9 @@
-const { UnauthorizedError, ForbiddenError } = require("../helpers/errors");
+const { UnauthorizedError } = require("../helpers/errors");
 const { sendResponse } = require("../helpers/utils/response");
 const { getToken, verifyAccessToken } = require("../helpers/auth/jwt_helper");
 const { ERROR } = require("../helpers/http-status/status_code");
 const wrapper = require("../helpers/utils/wrapper");
+const { getSessionUser } = require("../modules/auth/repositories/queries/query_handler");
 
 const verifyToken = async (req, res, next) => {
   const result = { err: null, data: null };
@@ -26,7 +27,9 @@ const verifyToken = async (req, res, next) => {
     return sendResponse(checkedToken, res, ERROR.FORBIDDEN);
   }
 
-  req.userMeta = checkedToken.data;
+  const activeUser = await getSessionUser({ user_id: checkedToken.data?.id });
+  if (activeUser.err) return sendResponse(activeUser, res);
+  req.userMeta = { ...checkedToken.data, ...activeUser.data };
   next();
 };
 

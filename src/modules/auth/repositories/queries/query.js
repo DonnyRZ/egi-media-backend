@@ -1,6 +1,7 @@
 const logger = require("../../../../helpers/utils/logger");
 const wrapper = require("../../../../helpers/utils/wrapper");
 const { emailLookupCandidates } = require("../../../../helpers/utils/crypto_helper");
+const { ServiceUnavailableError } = require("../../../../helpers/errors");
 const ctx = "Auth-Query";
 
 const usersCollection = "users";
@@ -74,7 +75,23 @@ class Query {
         updated_at: 1,
       },
       usersCollection,
+      "AND",
+      true,
     );
+  }
+
+  async findSessionUserById(id) {
+    try {
+      const result = await this.db.executeQuery(
+        "SELECT id, role FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1",
+        [id],
+      );
+      if (!result) return wrapper.error(new ServiceUnavailableError("Authentication is temporarily unavailable"));
+      return wrapper.data(result.rows[0] ?? null);
+    } catch (error) {
+      logger.error(ctx, "findSessionUserById", "Could not validate active account", error);
+      return wrapper.error(new ServiceUnavailableError("Authentication is temporarily unavailable"));
+    }
   }
 
   async findTokenByValue(token, type) {

@@ -15,11 +15,11 @@ module.exports = (server) => {
   server.post("/api/v1/users/:id/follow", verifyToken, userHandler.followAuthor);
   server.delete("/api/v1/users/:id/follow", verifyToken, userHandler.unfollowAuthor);
 
-  // List semua user (read-only untuk author & superadmin; author melihat direktori tim)
+  // User management is restricted to superadmin, matching the CMS permissions.
   server.get(
     "/api/v1/users",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["superadmin"]),
     userHandler.getUsers
   );
 
