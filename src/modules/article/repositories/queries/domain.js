@@ -225,10 +225,18 @@ class ArticleQueryDomain {
   }
 
   async getArticleById(payload) {
+    return this.readArticleById(payload, true);
+  }
+
+  async getCmsArticleById(payload) {
+    return this.readArticleById(payload, false);
+  }
+
+  async readArticleById(payload, publicOnly) {
     const { id, lang } = payload;
     const requestedLocale = lang || DEFAULT_LOCALE;
 
-    const articleResult = await this.query.findArticleById(id);
+    const articleResult = await this.query.findArticleById(id, { publicOnly });
 
     if (articleResult.err) {
       logger.error(ctx, "getArticleById", "Article not found", { id });

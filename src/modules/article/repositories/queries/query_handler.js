@@ -6,6 +6,7 @@ const domain = new Domain(db);
 
 const getArticles = async (payload) => domain.getArticles(payload);
 const getArticleById = async (payload) => domain.getArticleById(payload);
+const getCmsArticleById = async (payload) => domain.getCmsArticleById(payload);
 const getArticleBySlug = async (payload) => domain.getArticleBySlug(payload);
 const getMyArticles = async (payload) => domain.getMyArticles(payload);
 const getSavedArticles = async (payload) => domain.getSavedArticles(payload);
@@ -20,6 +21,7 @@ module.exports = {
   getHomepageHighlights,
   getArticles,
   getArticleById,
+  getCmsArticleById,
   getArticleBySlug,
   getMyArticles,
   getSavedArticles,

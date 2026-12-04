@@ -203,6 +203,17 @@ const getArticleById = async (req, res) => {
   return sendResponse(result, res);
 };
 
+// ─── GET /api/v1/cms/articles/:id (authenticated editorial detail) ───────────
+const getCmsArticleById = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const validation = validator.isValidPayload(
+    { id: req.params.id, lang: req.query.lang },
+    queryModel.getArticleByIdParamType,
+  );
+  if (validation.err) return sendResponse(validation, res);
+  return sendResponse(await queryHandler.getCmsArticleById(validation.data), res);
+};
+
 // ─── GET /api/v1/articles/slug/:slug ──────────────────────────────────────────
 const getArticleBySlug = async (req, res) => {
   const payload = {
@@ -420,6 +431,7 @@ module.exports = {
   getSavedArticles,
   getPersonalizedArticles,
   getArticleById,
+  getCmsArticleById,
   getArticleBySlug,
   updateArticle,
   updateArticlePlacements,

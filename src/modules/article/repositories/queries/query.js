@@ -80,6 +80,7 @@ class Query {
         "a.deleted_at IS NULL",
         "a.status = 'published'",
         "a.translation_status = 'ready'",
+        "isfinite(a.published_at) AND a.published_at <= now()",
       ];
       const values = [];
       let idx = 1;
@@ -192,6 +193,7 @@ class Query {
         "a.deleted_at IS NULL",
         "a.status = 'published'",
         "a.translation_status = 'ready'",
+        "isfinite(a.published_at) AND a.published_at <= now()",
       ];
       const values = [];
       let idx = 1;
@@ -259,7 +261,7 @@ class Query {
   }
 
   // ─── Get Article Detail By ID ─────────────────────────────────────────────────
-  async findArticleById(id) {
+  async findArticleById(id, { publicOnly = true } = {}) {
     try {
       const query = `
         SELECT
@@ -309,10 +311,14 @@ class Query {
         LEFT JOIN categories c ON c.id = a.category_id
         WHERE a.id = $1
           AND a.deleted_at IS NULL
+          AND (NOT $2::boolean OR (
+            a.status = 'published' AND a.translation_status = 'ready'
+            AND isfinite(a.published_at) AND a.published_at <= now()
+          ))
         LIMIT 1
       `;
 
-      const result = await this.db.executeQuery(query, [id]);
+      const result = await this.db.executeQuery(query, [id, publicOnly]);
 
       if (!result || result.rows.length === 0) {
         return wrapper.error("Article not found");
@@ -376,6 +382,7 @@ class Query {
         WHERE (a.slug = $1 OR a.slug_en = $1 OR a.slug_uz = $1)
           AND a.status = 'published'
           AND a.translation_status = 'ready'
+          AND isfinite(a.published_at) AND a.published_at <= now()
           AND a.deleted_at IS NULL
         LIMIT 1
       `;
@@ -818,6 +825,7 @@ class Query {
           AND a.deleted_at IS NULL
           AND a.status = 'published'
           AND a.translation_status = 'ready'
+          AND isfinite(a.published_at) AND a.published_at <= now()
         ORDER BY sa.created_at DESC
         LIMIT $2 OFFSET $3
       `;
@@ -841,6 +849,7 @@ class Query {
           AND a.deleted_at IS NULL
           AND a.status = 'published'
           AND a.translation_status = 'ready'
+          AND isfinite(a.published_at) AND a.published_at <= now()
       `;
 
       const result = await this.db.executeQuery(query, [user_id]);
@@ -888,6 +897,7 @@ class Query {
         WHERE a.deleted_at IS NULL
           AND a.status = 'published'
           AND a.translation_status = 'ready'
+          AND isfinite(a.published_at) AND a.published_at <= now()
           AND EXISTS (
             SELECT 1
             FROM article_topics at2
@@ -916,6 +926,7 @@ class Query {
         WHERE a.deleted_at IS NULL
           AND a.status = 'published'
           AND a.translation_status = 'ready'
+          AND isfinite(a.published_at) AND a.published_at <= now()
           AND EXISTS (
             SELECT 1
             FROM article_topics at2

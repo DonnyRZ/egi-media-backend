@@ -8,7 +8,15 @@ The editorial release is additive. Run `node scripts/run-editorial-media-migrati
 
 `PUT /api/v1/categories/:id/editorial` requires a superadmin. Body: `{lead_id:null|uuid,supporting_ids:uuid[],editor_ids:uuid[]}`. Empty choices clear pins and restore fallback. Lead/support IDs must be distinct and belong to the selected category. The write replaces slots atomically.
 
-## Videos
+## Article publication boundaries
+
+Public article detail by ID or localized slug, article lists, saved lists and personalized lists return only undeleted articles whose status is `published`, translation status is `ready`, and publication timestamp is finite and no later than the database clock. A hidden detail returns 404; feed counts apply the same eligibility before pagination.
+
+CMS draft/review/archive/scheduled detail uses `GET /api/v1/cms/articles/:id?lang=id|en|uz`. This route requires an active author or superadmin session, returns the existing full editorial DTO and sends `Cache-Control: no-store`. Authors can read the shared editorial catalog; existing edit/delete ownership checks still apply. Deleted articles are unavailable in both routes. Query parameters cannot enable private reads on a public URL.
+
+Release the frontend service endpoint change with the backend route. Public readers retain `/api/v1/articles/:id`; article write URLs are unchanged. No schema change or migration is required. Regression: `node --test tests/article-visibility.test.cjs tests/editorial-handlers.test.cjs` (in-memory PostgreSQL; no external service).
+
+## Video publication boundaries
 
 The existing `/api/v1/youtube-videos` list and detail are public active/published only, even when a caller supplies `active=all`. Private list/detail use `/api/v1/cms/youtube-videos`; authors list their own videos, while superadmins can read all. Existing create/update/delete ownership and review/publish rules remain.
 

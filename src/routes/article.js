@@ -38,6 +38,13 @@ module.exports = (server) => {
   );
 
   // Detail by ID
+  server.get(
+    "/api/v1/cms/articles/:id",
+    verifyToken,
+    verifyRoleName(["author", "superadmin"]),
+    articleHandler.getCmsArticleById
+  );
+
   server.get("/api/v1/articles/:id", articleHandler.getArticleById);
 
   // Public engagement

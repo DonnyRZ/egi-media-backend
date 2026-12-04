@@ -24,6 +24,15 @@ function handler(module) {
 }
 const id='123e4567-e89b-42d3-a456-426614174000';
 const req=body=>({params:{id},body,query:{},userMeta:{id,role:'superadmin'},headers:{},socket:{}});
+test('private CMS article detail validates ID/locale and prevents caching', async () => {
+  const h=handler('article'), headers={};
+  const res={setHeader:(key,value)=>headers[key]=value};
+  assert.equal((await h.api.getCmsArticleById({...req({}),query:{lang:'uz'}},res)).err,null);
+  assert.equal(h.read().id,id); assert.equal(h.read().lang,'uz');
+  assert.equal(headers['Cache-Control'],'no-store');
+  assert.ok((await h.api.getCmsArticleById({...req({}),params:{id:'invalid'}},res)).err);
+  assert.ok((await h.api.getCmsArticleById({...req({}),query:{lang:'invalid'}},res)).err);
+});
 for(const module of ['article','column']) {
   test(module+' HTTP update forwards media metadata and preserves omitted values',async()=>{
     const h=handler(module),name='update'+(module==='article'?'Article':'Column');
