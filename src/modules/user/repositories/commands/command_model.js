@@ -1,6 +1,7 @@
 const joi = require("joi");
 
 const updateUserParamType = joi.object({
+  actor_id: joi.string().uuid().required(),
   id: joi.string().uuid().required(),
   full_name: joi.string().max(150).optional(),
   role: joi
@@ -10,6 +11,7 @@ const updateUserParamType = joi.object({
 });
 
 const deleteUserParamType = joi.object({
+  actor_id: joi.string().uuid().required(),
   id: joi.string().uuid().required(),
 });
 
@@ -19,6 +21,7 @@ const followParamType = joi.object({
 });
 
 const addAuthorParamType = joi.object({
+  actor_id: joi.string().uuid().required(),
   email: joi.string().email().required(),
   password: joi.string().min(8).required(),
   full_name: joi.string().max(150).required(),

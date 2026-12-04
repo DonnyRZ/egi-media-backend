@@ -5,6 +5,11 @@ const queryModel = require("../repositories/queries/query_model");
 const validator = require("../../../helpers/utils/validator");
 const { sendResponse } = require("../../../helpers/utils/response");
 
+const auditMeta = req => ({
+  ip_address: req.headers["x-forwarded-for"] || req.socket?.remoteAddress || null,
+  user_agent: req.headers["user-agent"] || null,
+});
+
 // ─── GET /api/v1/users ─────────────────────────────────────────────────────────
 const getUsers = async (req, res) => {
   const payload = {
@@ -38,6 +43,7 @@ const getUserById = async (req, res) => {
 // ─── PATCH /api/v1/users/:id ───────────────────────────────────────────────────
 const updateUser = async (req, res) => {
   const payload = {
+    actor_id: req.userMeta?.id,
     id: req.params.id,
     full_name: req.body.full_name,
     role: req.body.role,
@@ -46,20 +52,21 @@ const updateUser = async (req, res) => {
   if (validatePayload.err) {
     return sendResponse(validatePayload, res);
   }
-  const result = await commandHandler.updateUser(validatePayload.data);
+  const result = await commandHandler.updateUser({ ...validatePayload.data, ...auditMeta(req) });
   return sendResponse(result, res);
 };
 
 // ─── DELETE /api/v1/users/:id ─────────────────────────────────────────────────
 const deleteUser = async (req, res) => {
   const payload = {
+    actor_id: req.userMeta?.id,
     id: req.params.id,
   };
   const validatePayload = validator.isValidPayload(payload, commandModel.deleteUserParamType);
   if (validatePayload.err) {
     return sendResponse(validatePayload, res);
   }
-  const result = await commandHandler.deleteUser(validatePayload.data);
+  const result = await commandHandler.deleteUser({ ...validatePayload.data, ...auditMeta(req) });
   return sendResponse(result, res);
 };
 
@@ -109,6 +116,7 @@ const unfollowAuthor = async (req, res) => {
 // ─── POST /api/v1/admin/users (superadmin: add author) ────────────────────────
 const addAuthor = async (req, res) => {
   const payload = {
+    actor_id: req.userMeta?.id,
     email: req.body.email,
     password: req.body.password,
     full_name: req.body.full_name,
@@ -118,7 +126,7 @@ const addAuthor = async (req, res) => {
   if (validatePayload.err) {
     return sendResponse(validatePayload, res);
   }
-  const result = await commandHandler.addAuthor(validatePayload.data);
+  const result = await commandHandler.addAuthor({ ...validatePayload.data, ...auditMeta(req) });
   return sendResponse(result, res, 201);
 };
 

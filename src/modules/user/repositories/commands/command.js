@@ -1,6 +1,8 @@
 const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
 const { encrypt } = require("../../../../helpers/utils/crypto_helper");
+const { buildAuditLogQuery } = require("../../../../helpers/utils/audit_log");
+const { InternalServerError } = require("../../../../helpers/errors");
 const ctx = "User-Command";
 
 class Command {
@@ -8,8 +10,17 @@ class Command {
     this.db = db;
   }
 
+  async mutateWithAudit(query, values, audit) {
+    const results = await this.db.executeTransaction([
+      { query, values, minRowCount: 1 },
+      { ...buildAuditLogQuery(audit), minRowCount: 1 },
+    ]);
+    if (!results) throw new InternalServerError("Unable to save user and audit log");
+    return results[0];
+  }
+
   // ─── Insert User (digunakan oleh superadmin untuk menambah author) ──────────
-  async insertUser(document) {
+  async insertUser(document, audit) {
     try {
       const query = `
         INSERT INTO users (
@@ -40,7 +51,7 @@ class Command {
         document.deleted_at,
       ];
 
-      const result = await this.db.executeQuery(query, values);
+      const result = await this.mutateWithAudit(query, values, audit);
       return wrapper.data(result.rows[0]);
     } catch (error) {
       logger.error(ctx, "insertUser", "Error inserting user", error);
@@ -49,7 +60,7 @@ class Command {
   }
 
   // ─── Update User (full_name dan/atau role) ──────────────────────────────────
-  async updateUser({ id, full_name, role }) {
+  async updateUser({ id, full_name, role }, audit) {
     try {
       const setClauses = [];
       const values = [];
@@ -78,7 +89,7 @@ class Command {
         RETURNING id, email, full_name, role, login_provider, email_verified_at, last_login_at, created_at, updated_at
       `;
 
-      const result = await this.db.executeQuery(query, values);
+      const result = await this.mutateWithAudit(query, values, audit);
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("User not found");
@@ -92,7 +103,7 @@ class Command {
   }
 
   // ─── Soft Delete User (set deleted_at) ─────────────────────────────────────
-  async softDeleteUser(id) {
+  async softDeleteUser(id, audit) {
     try {
       const query = `
         UPDATE users
@@ -101,7 +112,7 @@ class Command {
           AND deleted_at IS NULL
       `;
 
-      const result = await this.db.executeQuery(query, [id]);
+      const result = await this.mutateWithAudit(query, [id], audit);
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("User not found");

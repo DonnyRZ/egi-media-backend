@@ -61,11 +61,8 @@ function resolveResourceType(resourceType, tableName) {
     .slice(0, 50);
 }
 
-/**
- * Best-effort audit insert. Failures are logged but do not fail the parent
- * business operation — activity trail should not block mutations.
- */
-async function insertAuditLog(db, {
+// Shared parameterized statement for standalone inserts and atomic mutations.
+function buildAuditLogQuery({
   user_id = null,
   table_name,
   record_id = null,
@@ -77,45 +74,52 @@ async function insertAuditLog(db, {
   article_title = null,
   resource_type = null,
 }) {
+  const resolvedTitle =
+    (typeof article_title === "string" && article_title.trim()
+      ? article_title.trim().slice(0, 255)
+      : null) ?? extractArticleTitle(old_data, new_data);
+  const resolvedResourceType = resolveResourceType(resource_type, table_name);
+
+  const query = `
+    INSERT INTO audit_logs (
+      id, user_id, table_name, record_id, action,
+      old_data, new_data, ip_address, user_agent, article_title,
+      resource_type, created_at
+    )
+    VALUES ($1, $2, $3, $4, $5, $6::json, $7::json, $8, $9, $10, $11, NOW())
+    RETURNING id
+  `;
+
+  const values = [
+    uuidv4(),
+    user_id || null,
+    table_name,
+    record_id || null,
+    action,
+    old_data ? JSON.stringify(old_data) : null,
+    new_data ? JSON.stringify(new_data) : null,
+    normalizeIpAddress(ip_address),
+    user_agent || null,
+    resolvedTitle,
+    resolvedResourceType,
+  ];
+
+  return { query, values };
+}
+
+/** Best-effort standalone insert. Atomic workflows execute the builder in their transaction. */
+async function insertAuditLog(db, entry) {
   try {
-    const resolvedTitle =
-      (typeof article_title === "string" && article_title.trim()
-        ? article_title.trim().slice(0, 255)
-        : null) ?? extractArticleTitle(old_data, new_data);
-    const resolvedResourceType = resolveResourceType(resource_type, table_name);
-
-    const query = `
-      INSERT INTO audit_logs (
-        id, user_id, table_name, record_id, action,
-        old_data, new_data, ip_address, user_agent, article_title,
-        resource_type, created_at
-      )
-      VALUES ($1, $2, $3, $4, $5, $6::json, $7::json, $8, $9, $10, $11, NOW())
-      RETURNING id
-    `;
-
-    const values = [
-      uuidv4(),
-      user_id || null,
-      table_name,
-      record_id || null,
-      action,
-      old_data ? JSON.stringify(old_data) : null,
-      new_data ? JSON.stringify(new_data) : null,
-      normalizeIpAddress(ip_address),
-      user_agent || null,
-      resolvedTitle,
-      resolvedResourceType,
-    ];
+    const { query, values } = buildAuditLogQuery(entry);
 
     const result = await db.executeQuery(query, values);
     if (!result || !result.rows) {
       logger.error(ctx, "insertAuditLog", "Audit insert returned no result", {
-        table_name,
-        resource_type: resolvedResourceType,
-        record_id,
-        action,
-        user_id,
+        table_name: entry.table_name,
+        resource_type: resolveResourceType(entry.resource_type, entry.table_name),
+        record_id: entry.record_id,
+        action: entry.action,
+        user_id: entry.user_id,
       });
       return wrapper.error(new Error("Audit insert failed"));
     }
@@ -128,6 +132,7 @@ async function insertAuditLog(db, {
 }
 
 module.exports = {
+  buildAuditLogQuery,
   insertAuditLog,
   normalizeIpAddress,
   extractArticleTitle,

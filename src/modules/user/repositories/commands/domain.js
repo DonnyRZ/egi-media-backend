@@ -11,6 +11,13 @@ const {
 } = require("../../../../helpers/errors");
 const ctx = "User-Command-Domain";
 
+const userSnapshot = user => ({ full_name: user.full_name, role: user.role });
+const userAudit = (payload, id, action, oldData, newData) => ({
+  user_id: payload.actor_id, table_name: "users", resource_type: "User", record_id: id,
+  action, old_data: oldData, new_data: newData,
+  ip_address: payload.ip_address, user_agent: payload.user_agent,
+});
+
 class UserCommandDomain {
   constructor(db) {
     this.command = new Command(db);
@@ -33,7 +40,11 @@ class UserCommandDomain {
       return wrapper.error(new NotFoundError("User not found"));
     }
 
-    const result = await this.command.updateUser({ id, full_name, role });
+    const oldData = userSnapshot(userExists.data);
+    const newData = { full_name: full_name ?? oldData.full_name, role: role ?? oldData.role };
+    const result = await this.command.updateUser(
+      { id, full_name, role }, userAudit(payload, id, "UPDATE", oldData, newData),
+    );
     if (result.err) {
       logger.error(ctx, "updateUser", "Failed to update user", result.err);
       return wrapper.error(result.err);
@@ -54,7 +65,9 @@ class UserCommandDomain {
       return wrapper.error(new NotFoundError("User not found"));
     }
 
-    const result = await this.command.softDeleteUser(id);
+    const result = await this.command.softDeleteUser(
+      id, userAudit(payload, id, "DELETE", userSnapshot(userExists.data), { deleted: true }),
+    );
     if (result.err) {
       logger.error(ctx, "deleteUser", "Failed to delete user", result.err);
       return wrapper.error(result.err);
@@ -149,7 +162,7 @@ class UserCommandDomain {
       created_at: now,
       updated_at: now,
       deleted_at: null,
-    });
+    }, userAudit(payload, userId, "CREATE", null, { full_name, role }));
 
     if (result.err) {
       logger.error(ctx, "addAuthor", "Failed to insert author", result.err);

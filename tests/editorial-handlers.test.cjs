@@ -24,6 +24,14 @@ function handler(module) {
 }
 const id='123e4567-e89b-42d3-a456-426614174000';
 const req=body=>({params:{id},body,query:{},userMeta:{id,role:'superadmin'},headers:{},socket:{}});
+test('user mutations take the actor from the authenticated session and reject a missing actor',async()=>{
+ const h=handler('user');
+ for(const [method,body]of [['addAuthor',{email:'audit@example.com',password:'LocalAudit!Aa9',full_name:'Audit user',role:'superadmin',actor_id:'forged'}],['updateUser',{full_name:'New name',actor_id:'forged'}],['deleteUser',{}]]){
+  assert.equal((await h.api[method]({...req(body),headers:{'x-forwarded-for':'127.0.0.1','user-agent':'Audit regression'}},{})).err,null);
+  assert.equal(h.read().actor_id,id);assert.equal(h.read().ip_address,'127.0.0.1');assert.equal(h.read().user_agent,'Audit regression');
+  assert.ok((await h.api[method]({...req(body),userMeta:undefined},{})).err);
+ }
+});
 test('private CMS article detail validates ID/locale and prevents caching', async () => {
   const h=handler('article'), headers={};
   const res={setHeader:(key,value)=>headers[key]=value};

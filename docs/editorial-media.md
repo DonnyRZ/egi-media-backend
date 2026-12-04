@@ -16,6 +16,12 @@ CMS draft/review/archive/scheduled detail uses `GET /api/v1/cms/articles/:id?lan
 
 Release the frontend service endpoint change with the backend route. Public readers retain `/api/v1/articles/:id`; article write URLs are unchanged. No schema change or migration is required. Regression: `node --test tests/article-visibility.test.cjs tests/editorial-handlers.test.cjs` (in-memory PostgreSQL; no external service).
 
+## Administrator account audit
+
+Creating an account through `/admin/users`, changing its name/role through `/users/:id`, and soft-deleting it write `CREATE`, `UPDATE`, and `DELETE` entries for resource `User`. The authenticated session supplies the actor ID; a body cannot override it. Before/after data is restricted to name, role, and the deletion marker. Passwords, hashes, tokens and email are excluded.
+
+The account mutation and audit insert run in one PostgreSQL transaction. Audit failure rolls back the account mutation; a missing mutation target cannot generate a phantom audit record. The shared standalone audit helper retains its existing best-effort behavior for other callers. No schema migration is needed. Regression: `node --test --test-concurrency=1 tests/user-audit.test.cjs tests/editorial-handlers.test.cjs`.
+
 ## Editorial taxonomy usage
 
 `GET /api/v1/cms/categories` and `/api/v1/cms/topics` require an active author/superadmin session and send `Cache-Control: no-store`. They preserve the existing list/filter/locale/pagination DTO, with `article_count` counting all undeleted editorial articles, including drafts, review, schedule and archive. This matches the CMS associated-article expansion and delete protection. Public category/topic lists retain publication-only counts, excluding future or non-finite publication timestamps. Private scope is selected by the server route and cannot be enabled through a public query parameter. Pair the CMS list endpoint change with the backend release. No migration is required. Regression: `node --test tests/taxonomy-usage.test.cjs`.

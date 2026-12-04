@@ -34,8 +34,11 @@ class DB {
       await client.query("BEGIN");
 
       const results = [];
-      for (const { query, values = [] } of queries) {
+      for (const { query, values = [], minRowCount = 0 } of queries) {
         const result = await client.query(query, values);
+        if (minRowCount > 0 && (!result || result.rowCount < minRowCount)) {
+          throw new Error("Required transaction record is no longer available");
+        }
         if (result && result.rows) {
           const { decryptRows } = require("../../utils/crypto_helper");
           result.rows = decryptRows(result.rows);
