@@ -6,9 +6,11 @@ const db = new DB(config.get("/postgresqlUrl"));
 const domain = new Domain(db);
 
 const listTopics = (payload) => domain.listTopics(payload);
+const listCmsTopics = (payload) => domain.listCmsTopics(payload);
 const getTopic = (payload) => domain.getTopic(payload);
 
 module.exports = {
   listTopics,
+  listCmsTopics,
   getTopic,
 };

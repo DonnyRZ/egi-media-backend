@@ -16,7 +16,7 @@ class TopicQuery {
     this.db = db;
   }
 
-  async findMany({ page, limit, search }) {
+  async findMany({ page, limit, search }, { editorial = false } = {}) {
     const offset = (page - 1) * limit;
     const searchValue = search ? `%${search}%` : null;
     const rowsQuery = `
@@ -24,7 +24,8 @@ class TopicQuery {
         (SELECT COUNT(*)::int FROM article_topics at2
          JOIN articles a ON a.id = at2.article_id
          WHERE at2.topic_id = t.id AND a.deleted_at IS NULL
-           AND a.status = 'published' AND a.translation_status = 'ready') AS article_count
+           AND ($4::boolean OR (a.status = 'published' AND a.translation_status = 'ready'
+             AND isfinite(a.published_at) AND a.published_at <= now()))) AS article_count
       FROM ${collection} t
       LEFT JOIN categories c ON c.id = t.category_id
       WHERE (
@@ -47,7 +48,7 @@ class TopicQuery {
       );
     `;
     const [rows, count] = await Promise.all([
-      this.db.executeQuery(rowsQuery, [searchValue, limit, offset]),
+      this.db.executeQuery(rowsQuery, [searchValue, limit, offset, editorial]),
       this.db.executeQuery(countQuery, [searchValue]),
     ]);
     return { rows, count };

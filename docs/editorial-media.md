@@ -16,7 +16,11 @@ CMS draft/review/archive/scheduled detail uses `GET /api/v1/cms/articles/:id?lan
 
 Release the frontend service endpoint change with the backend route. Public readers retain `/api/v1/articles/:id`; article write URLs are unchanged. No schema change or migration is required. Regression: `node --test tests/article-visibility.test.cjs tests/editorial-handlers.test.cjs` (in-memory PostgreSQL; no external service).
 
-## Video publication boundaries
+## Editorial taxonomy usage
+
+`GET /api/v1/cms/categories` and `/api/v1/cms/topics` require an active author/superadmin session and send `Cache-Control: no-store`. They preserve the existing list/filter/locale/pagination DTO, with `article_count` counting all undeleted editorial articles, including drafts, review, schedule and archive. This matches the CMS associated-article expansion and delete protection. Public category/topic lists retain publication-only counts, excluding future or non-finite publication timestamps. Private scope is selected by the server route and cannot be enabled through a public query parameter. Pair the CMS list endpoint change with the backend release. No migration is required. Regression: `node --test tests/taxonomy-usage.test.cjs`.
+
+## Video eligibility
 
 The existing `/api/v1/youtube-videos` list and detail are public active/published only, even when a caller supplies `active=all`. Private list/detail use `/api/v1/cms/youtube-videos`; authors list their own videos, while superadmins can read all. Existing create/update/delete ownership and review/publish rules remain.
 

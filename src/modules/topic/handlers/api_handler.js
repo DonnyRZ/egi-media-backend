@@ -21,6 +21,13 @@ const getTopic = async (req, res) => {
   return sendResponse(await queryHandler.getTopic(payload.data), res);
 };
 
+const listCmsTopics = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const payload = validator.isValidPayload(req.query, queryModel.listTopicParamType);
+  if (payload.err) return sendResponse(payload, res);
+  return paginationResponse(await queryHandler.listCmsTopics(payload.data), res);
+};
+
 const createTopic = async (req, res) => {
   const payload = validator.isValidPayload(req.body, commandModel.createTopicParamType);
   if (payload.err) return sendResponse(payload, res);
@@ -59,6 +66,7 @@ const unfollowTopic = async (req, res) => {
 
 module.exports = {
   listTopics,
+  listCmsTopics,
   getTopic,
   createTopic,
   updateTopic,

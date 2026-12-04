@@ -111,8 +111,16 @@ class TopicQueryDomain {
   }
 
   async listTopics(payload) {
+    return this.readTopics(payload, false);
+  }
+
+  async listCmsTopics(payload) {
+    return this.readTopics(payload, true);
+  }
+
+  async readTopics(payload, editorial) {
     const requestedLocale = payload.lang || DEFAULT_LOCALE;
-    const { rows, count } = await this.query.findMany(payload);
+    const { rows, count } = await this.query.findMany(payload, { editorial });
     if (!rows || !count) {
       return wrapper.error(new InternalServerError("Unable to retrieve topics"));
     }

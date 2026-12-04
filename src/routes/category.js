@@ -3,6 +3,7 @@ const verifyRoleName = require("../middlewares/verifyRoleName");
 const categoryHandler = require("../modules/category/handlers/api_handler");
 
 module.exports = (server) => {
+  server.get("/api/v1/cms/categories", verifyToken, verifyRoleName(["author", "superadmin"]), categoryHandler.listCmsCategories);
   server.get("/api/v1/categories", categoryHandler.listCategories);
   server.get("/api/v1/categories/:id/translations", verifyToken, verifyRoleName(["superadmin"]), categoryHandler.getCategoryTranslationState);
   server.post("/api/v1/categories/:id/translations/retry", verifyToken, verifyRoleName(["superadmin"]), categoryHandler.retryCategoryTranslation);

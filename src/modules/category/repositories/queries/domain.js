@@ -79,8 +79,16 @@ class CategoryQueryDomain {
   }
 
   async listCategories(payload) {
+    return this.readCategories(payload, false);
+  }
+
+  async listCmsCategories(payload) {
+    return this.readCategories(payload, true);
+  }
+
+  async readCategories(payload, editorial) {
     const requestedLocale = payload.lang || DEFAULT_LOCALE;
-    const { rows, count } = await this.query.findMany(payload);
+    const { rows, count } = await this.query.findMany(payload, { editorial });
     if (!rows || !count) {
       return wrapper.error(new InternalServerError("Unable to retrieve categories"));
     }

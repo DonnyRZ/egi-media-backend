@@ -21,6 +21,13 @@ const getCategory = async (req, res) => {
   return sendResponse(await queryHandler.getCategory(payload.data), res);
 };
 
+const listCmsCategories = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const payload = validator.isValidPayload(req.query, queryModel.listCategoryParamType);
+  if (payload.err) return sendResponse(payload, res);
+  return paginationResponse(await queryHandler.listCmsCategories(payload.data), res);
+};
+
 const getCategoryTranslationState = async (req, res) => {
   const payload = validator.isValidPayload({ id: req.params.id }, commandModel.deleteCategoryParamType);
   if (payload.err) return sendResponse(payload, res);
@@ -56,6 +63,7 @@ const retryCategoryTranslation = async (req, res) => {
 
 module.exports = {
   listCategories,
+  listCmsCategories,
   getCategory,
   getCategoryTranslationState,
   createCategory,

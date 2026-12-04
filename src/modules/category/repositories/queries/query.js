@@ -12,14 +12,15 @@ class CategoryQuery {
     this.db = db;
   }
 
-  async findMany({ page, limit, search }) {
+  async findMany({ page, limit, search }, { editorial = false } = {}) {
     const offset = (page - 1) * limit;
     const searchValue = search ? `%${search}%` : null;
     const rowsQuery = `
       SELECT ${SELECT_COLUMNS},
         (SELECT COUNT(*)::int FROM articles a
          WHERE a.category_id = ${collection}.id AND a.deleted_at IS NULL
-           AND a.status = 'published' AND a.translation_status = 'ready') AS article_count
+           AND ($4::boolean OR (a.status = 'published' AND a.translation_status = 'ready'
+             AND isfinite(a.published_at) AND a.published_at <= now()))) AS article_count
       FROM ${collection}
       WHERE (
         $1::text IS NULL
@@ -42,7 +43,7 @@ class CategoryQuery {
     `;
 
     const [rows, count] = await Promise.all([
-      this.db.executeQuery(rowsQuery, [searchValue, limit, offset]),
+      this.db.executeQuery(rowsQuery, [searchValue, limit, offset, editorial]),
       this.db.executeQuery(countQuery, [searchValue]),
     ]);
 
