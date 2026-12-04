@@ -1,6 +1,8 @@
 const Query = require("./query");
 const wrapper = require("../../../../helpers/utils/wrapper");
 const { InternalServerError, NotFoundError } = require("../../../../helpers/errors");
+const { redactAuditData } = require("../../../../helpers/utils/audit_data");
+const safeAudit = row => ({ ...row, old_data: redactAuditData(row.old_data), new_data: redactAuditData(row.new_data) });
 
 class AuditLogQueryDomain {
   constructor(db) {
@@ -14,7 +16,7 @@ class AuditLogQueryDomain {
     }
 
     const total = count.rows[0]?.total || 0;
-    return wrapper.paginationData(rows.rows, {
+    return wrapper.paginationData(rows.rows.map(safeAudit), {
       page: payload.page,
       limit: payload.limit,
       total,
@@ -30,7 +32,7 @@ class AuditLogQueryDomain {
     if (result.rows.length === 0) {
       return wrapper.error(new NotFoundError("Audit log not found"));
     }
-    return wrapper.data(result.rows[0]);
+    return wrapper.data(safeAudit(result.rows[0]));
   }
 }
 

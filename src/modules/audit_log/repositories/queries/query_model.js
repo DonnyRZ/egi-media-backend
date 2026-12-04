@@ -17,6 +17,7 @@ const listAuditLogsParamType = joi.object({
       "Tag",
       "User",
       "Newsletter",
+      "Kurasi",
       "Unknown",
     )
     .optional()

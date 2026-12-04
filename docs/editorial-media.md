@@ -52,6 +52,12 @@ Article and Column create/update accept optional `featured_image_alt` (500 chara
 
 ## Compatibility and recovery
 
+### Audit history
+
+Audit list and detail responses use `Cache-Control: no-store`. Credential fields (including nested arrays and legacy JSON-string payloads) are redacted on read, without rewriting historical records. The shared audit writer also removes these fields before persistence; ordinary metadata and timestamps remain available.
+
+The `Kurasi` resource filter includes older curation records with no resource label. The `PUBLISHED` action filter includes legacy `PUBLISH` records; new curation publications write `PUBLISHED`. Counts and pagination apply the same filters. No migration is required. Regressions: `tests/audit-contract.test.cjs`, `tests/user-audit.test.cjs`, and the isolated API integration `tests/curation-main.test.cjs`.
+
 ### Reading metadata
 
 Article and Column list/detail DTOs now include `reading_time_minutes: number | null`. The value is calculated from the full content in the resolved locale (200 visible words/minute), with the existing primary-language fallback. HTML tags, scripts, styles and comments are excluded. A missing/empty body yields null. Full body aliases used internally by list queries are never included in list responses. No database migration or content write is required. Frontend clients receiving older responses omit the unknown duration rather than calculating a fictional duration from the summary.

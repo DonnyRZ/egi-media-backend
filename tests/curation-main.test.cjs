@@ -62,6 +62,12 @@ test('MAIN curation authorization, draft isolation, native media publishing and 
  assert.equal(actual.viral[0].id,ids.articles[0]);assert.deepEqual((await request('/api/v1/curation/'+ids.media,'GET',undefined,null)).body.data.slots.videos,ids.videos.slice(0,2));
  assert.equal((await request('/api/v1/cms/curation/home')).body.data.revision,homeDocument.revision,'other page unchanged');
  assert.equal((await pool.query("SELECT count(*)::int AS count FROM audit_logs WHERE table_name='cms_curation_drafts' AND record_id=$1",[ids.media])).rows[0].count,2);
+ const history=(await pool.query("SELECT id,user_id,action,resource_type,old_data,new_data FROM audit_logs WHERE table_name='cms_curation_drafts' AND record_id=$1 ORDER BY created_at,id",[ids.media])).rows;
+ assert.deepEqual(history.map(log=>log.action),['UPDATE','PUBLISHED']);
+ for(const log of history){assert.equal(log.user_id,user);assert.equal(log.resource_type,'Kurasi');assert.equal(log.new_data.page,ids.media);assert.deepEqual(log.new_data.slots,payload(1).slots);}
+ assert.equal(history[0].old_data.revision,0);assert.equal(history[1].old_data.revision,1);assert.deepEqual(history[1].old_data.draft,payload(1).slots);
+ const auditDetail=await request('/api/v1/audit-logs/'+history[1].id);assert.equal(auditDetail.status,200);assert.equal(auditDetail.body.data.action,'PUBLISHED');assert.deepEqual(auditDetail.body.data.new_data.slots,payload(1).slots);
+ const auditFilter=await request('/api/v1/audit-logs?resource_type=Kurasi&action=PUBLISHED&limit=100');assert.equal(auditFilter.status,200);assert.ok(auditFilter.body.data.some(log=>log.id===history[1].id));
  profile=(await request('/api/v1/cms/media/'+ids.media)).body.data;
  const race=await Promise.all([request(cms(),'PUT',payload(2)),request(cms(),'PUT',payload(2))]);assert.deepEqual(race.map(result=>result.status).sort(),[200,409]);
  const modified={version:profile.version,display_name:profile.display_name,logo_url:profile.logo_url,accent_color:profile.accent_color,network_order:profile.network_order,is_enabled:true,

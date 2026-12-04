@@ -9,7 +9,7 @@ class Command {
     revision=revision+1,updated_by=$3,published_at=now(),updated_at=now() WHERE page_key=$1 RETURNING revision`,values:[page,payload.slots,user]};}
   audit(page,payload,user,publish,before){return {query:`INSERT INTO audit_logs(id,user_id,table_name,record_id,action,old_data,new_data,resource_type,article_title,created_at)
     VALUES($1,$2,'cms_curation_drafts',$3,$4,$5,$6,'Kurasi',$7,now())`,
-    values:[randomUUID(),user,page==='home'?null:page,publish?'PUBLISH':'UPDATE',JSON.stringify(before),JSON.stringify({page,slots:payload.slots}),page==='home'?'Beranda EGI Media':page]};}
+    values:[randomUUID(),user,page==='home'?null:page,publish?'PUBLISHED':'UPDATE',JSON.stringify(before),JSON.stringify({page,slots:payload.slots}),page==='home'?'Beranda EGI Media':page]};}
   execute(queries){return this.db.executeTransaction(queries,{throwOnError:true});}
 }
 module.exports=Command;

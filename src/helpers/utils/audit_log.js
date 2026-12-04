@@ -1,6 +1,7 @@
 const { v4: uuidv4 } = require("uuid");
 const wrapper = require("./wrapper");
 const logger = require("./logger");
+const { redactAuditData } = require("./audit_data");
 
 const ctx = "AuditLog";
 
@@ -96,8 +97,8 @@ function buildAuditLogQuery({
     table_name,
     record_id || null,
     action,
-    old_data ? JSON.stringify(old_data) : null,
-    new_data ? JSON.stringify(new_data) : null,
+    old_data ? JSON.stringify(redactAuditData(old_data)) : null,
+    new_data ? JSON.stringify(redactAuditData(new_data)) : null,
     normalizeIpAddress(ip_address),
     user_agent || null,
     resolvedTitle,

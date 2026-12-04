@@ -24,9 +24,9 @@ class AuditLogQuery {
         AND ($2::text IS NULL OR al.table_name = $2)
         AND (
           $3::text IS NULL
-          OR coalesce(al.resource_type, '') = $3
+          OR COALESCE(NULLIF(al.resource_type, ''), CASE WHEN al.table_name = 'cms_curation_drafts' THEN 'Kurasi' END) = $3
         )
-        AND ($4::text IS NULL OR al.action = $4)
+        AND ($4::text IS NULL OR al.action = $4 OR ($4 = 'PUBLISHED' AND al.action = 'PUBLISH'))
         AND (
           $5::text IS NULL
           OR u.full_name ILIKE $5
