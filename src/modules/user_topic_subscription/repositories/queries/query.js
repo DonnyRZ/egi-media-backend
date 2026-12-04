@@ -73,10 +73,11 @@ class UserTopicSubscriptionQuery {
          t.category_id,
          c.name AS category_name,
          c.slug AS category_slug,
-         COUNT(uts.user_id)::int AS subscriber_count
+         COUNT(u.id)::int AS subscriber_count
        FROM topics t
        LEFT JOIN categories c ON c.id = t.category_id
        LEFT JOIN user_topic_subscriptions uts ON uts.topic_id = t.id
+       LEFT JOIN users u ON u.id = uts.user_id AND u.deleted_at IS NULL
        GROUP BY t.id, t.name, t.slug, t.category_id, c.name, c.slug
        ORDER BY subscriber_count DESC, t.name ASC;`
     );
