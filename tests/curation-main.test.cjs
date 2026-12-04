@@ -1,8 +1,11 @@
 const {test,before,after}=require('node:test'),assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto'),{Pool}=require('pg');
 const connection=process.env.CMS_CURATION_TEST_DATABASE_URL,base=process.env.CMS_CURATION_TEST_API_URL;
-assert.ok(connection&&new URL(connection).hostname==='127.0.0.1'&&new URL(connection).port==='55442'&&new URL(connection).pathname==='/cms_main_correction','Isolated MAIN clone required');
-assert.equal(base,'http://127.0.0.1:5105','Local test API required');
+const target=connection&&new URL(connection);
+const expectedApi=target?.pathname==='/cms_main_correction'?'http://127.0.0.1:5105':
+  /^\/cms_all_main_\d{8}$/.test(target?.pathname||'')?'http://127.0.0.1:5106':null;
+assert.ok(target&&['postgres:','postgresql:'].includes(target.protocol)&&target.hostname==='127.0.0.1'&&target.port==='55442'&&expectedApi,'Isolated MAIN clone required');
+assert.equal(base,expectedApi,'Matching local test API required');
 const token=process.env.CMS_CURATION_TEST_TOKEN,author=process.env.CMS_CURATION_TEST_AUTHOR_TOKEN;
 assert.ok(token&&author,'Explicit local test credentials required');
 const pool=new Pool({connectionString:connection});
