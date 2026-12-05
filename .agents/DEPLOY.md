@@ -10,9 +10,9 @@ and use fast-forward updates without force-pushing. Deploy an exact pushed
 `main` commit, recording its SHA and archive checksum; do not pull moving
 branches on the VPS.
 
-The staging process in `.agents/DEPLOY.md` is retired. Its workflow requires manual
-dispatch and `STAGING_DEPLOY_ENABLED=true`; keep that variable unset for the
-production host. Leave old VPS develop polling timers disabled.
+The retired staging workflow, deploy script and polling unit templates have been
+removed from this repository. Remove their installed VPS unit files and mask the
+old sync service/timer names so a legacy polling deployment cannot replace main.
 
 Prepare a clean candidate and test with isolated databases. Preserve `.env`,
 uploads, accounts, secure cookies, production CORS, private API documentation and
