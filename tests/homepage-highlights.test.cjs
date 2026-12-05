@@ -22,8 +22,7 @@ function apiFor(domain) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/modules/article/handlers/api_handler.js'),'utf8'),sandbox);
   return sandbox.module.exports;
 }
-const url = process.env.EDITORIAL_TEST_DATABASE_URL;
-assert.ok(url && /^postgres:\/\/[^@]+@127\.0\.0\.1:55436\/egi_editorial_test$/.test(url), 'Isolated local database required');
+const url = require('./editorial-local-config.cjs').editorialDatabaseUrl();
 const pool = new Pool({ connectionString: url });
 after(() => pool.end());
 

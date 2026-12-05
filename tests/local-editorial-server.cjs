@@ -4,19 +4,19 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {Pool}=require('pg');
 const {randomUUID}=require('node:crypto');
-process.env.POSTGRESQL_URL='postgres://postgres:editorial-local@127.0.0.1:55436/egi_editorial_test';
+process.env.POSTGRESQL_URL=require('./editorial-local-config.cjs').editorialDatabaseUrl();
 process.env.ACCESS_TOKEN_SECRET='local-editorial-qa-only';
 process.env.REFRESH_TOKEN_SECRET='local-editorial-qa-refresh-only';
 process.env.ACCESS_SIGN_OPTIONS='{"expiresIn":"2h"}';
 process.env.ENCRYPTION_KEY='local-editorial-qa-only';
 process.env.AI_ENABLED='false';
 process.env.MAIL_HOST='';process.env.SMTP_HOST='';
-process.env.REDIS_URL='redis://127.0.0.1:6399';
+process.env.REDIS_URL=process.env.REDIS_URL||'redis://127.0.0.1:6399';
 const express=require('express');
 const cors=require('cors');
 const jwt=require('jsonwebtoken');
 const pool=new Pool({connectionString:process.env.POSTGRESQL_URL});
-const ids={author:randomUUID(),category:randomUUID(),emptyCategory:randomUUID(),topic:randomUUID(),program:randomUUID(),collection:randomUUID(),videos:Array.from({length:10},()=>randomUUID()),articles:Array.from({length:25},()=>randomUUID()),column:randomUUID()};
+const ids={author:randomUUID(),admin:randomUUID(),category:randomUUID(),emptyCategory:randomUUID(),topic:randomUUID(),program:randomUUID(),collection:randomUUID(),videos:Array.from({length:10},()=>randomUUID()),articles:Array.from({length:25},()=>randomUUID()),column:randomUUID()};
 const image='http://localhost:3026/images/editorial-preview.png';
 const ok=(res,data,meta)=>res.json({success:true,code:200,message:'Local fixture',data,...(meta?{meta}:{})});
 async function setup(){
@@ -26,7 +26,7 @@ async function setup(){
     await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
     for(const file of fs.readdirSync(path.join(__dirname,'../src/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('.rollback.')).sort())await pool.query(fs.readFileSync(path.join(__dirname,'../src/migrations',file),'utf8'));
   }
-  await pool.query("INSERT INTO users(id,email,full_name,role) VALUES($1,'editorial-local@example.invalid','Local Editor','superadmin')",[ids.author]);
+  await pool.query("INSERT INTO users(id,email,full_name,role) VALUES($1,'editorial-local@example.invalid','Local Author','author'),($2,'editorial-admin@example.invalid','Local Editor','superadmin')",[ids.author,ids.admin]);
   for(const [id,name,slug]of [[ids.category,'Bisnis','business'],[ids.emptyCategory,'Teknologi','technology']])await pool.query('INSERT INTO categories(id,name,slug,name_en,name_uz) VALUES($1,$2,$3,$4,$5)',[id,name,slug,name==='Bisnis'?'Business':'Technology',name==='Bisnis'?'Biznes':'Texnologiya']);
   await pool.query("INSERT INTO topics(id,category_id,name,slug) VALUES($1,$2,'Ekonomi kreatif','ekonomi-kreatif')",[ids.topic,ids.category]);
   const titles=['Sentuhan Techno Craft dan Regenerasi Kriya: INACRAFT October 2026 Resmi Dibuka di JICC','Teknologi membuka peluang baru bagi industri kreatif Indonesia','Pelaku usaha memperluas pasar melalui inovasi dan kolaborasi','Pertumbuhan investasi memberi arah baru bagi ekonomi nasional'];
@@ -47,7 +47,7 @@ async function setup(){
   await pool.query('UPDATE video_hub_settings SET hero_video_id=$1',[ids.videos[0]]);
   }
   const app=express();app.use(cors({origin:['http://localhost:3026','http://127.0.0.1:3026','http://localhost:3027'],credentials:true}));app.use(express.json());app.use(require('cookie-parser')());
-  const user={id:ids.author,email:'editorial-local@example.invalid',full_name:'Local Editor',role:'superadmin',email_verified_at:new Date().toISOString()};
+  const user={id:ids.admin,email:'editorial-admin@example.invalid',full_name:'Local Editor',role:'superadmin',email_verified_at:new Date().toISOString()};
   const token=jwt.sign(user,process.env.ACCESS_TOKEN_SECRET,{expiresIn:'2h'});
   const failures=new Set();
   app.post('/__qa/fail',(req,res)=>{failures.clear();for(const prefix of req.body.paths||[])failures.add(prefix);res.json({paths:[...failures]});});
@@ -66,7 +66,7 @@ async function setup(){
   for(const route of ['editorial_media','article','column','category','topic','youtube','user_topic_subscription'])require('../src/routes/'+route)(app);
   app.get('/api/v1/social-media-links',(req,res)=>ok(res,[]));app.get('/api/v1/team-members',(req,res)=>ok(res,[]));app.get('/api/v1/ads',(req,res)=>ok(res,[]));
   app.use((err,req,res,next)=>{console.error(err.message);res.status(500).json({success:false,message:err.message});});
-  fs.writeFileSync(fixtureFile,JSON.stringify(ids));
+  if(!process.argv.includes('--no-persist'))fs.writeFileSync(fixtureFile,JSON.stringify(ids));
   app.listen(5007,'127.0.0.1',()=>console.log('Local editorial QA server listening on 127.0.0.1:5007; fixture IDs: '+JSON.stringify(ids)));
 }
 setup().catch(e=>{console.error(e.message);process.exitCode=1;pool.end();});

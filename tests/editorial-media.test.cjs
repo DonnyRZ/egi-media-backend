@@ -11,8 +11,7 @@ const ArticleCommand=require('../src/modules/article/repositories/commands/comma
 const ColumnCommand=require('../src/modules/column/repositories/commands/command');
 const ArticleDomain=require('../src/modules/article/repositories/commands/domain');
 const ColumnDomain=require('../src/modules/column/repositories/commands/domain');
-const url=process.env.EDITORIAL_TEST_DATABASE_URL;
-assert.ok(url&&/^postgres:\/\/[^@]+@127\.0\.0\.1:55436\/egi_editorial_test$/.test(url),'Use the isolated local editorial database');
+const url=require('./editorial-local-config.cjs').editorialDatabaseUrl();
 const pool=new Pool({connectionString:url});
 const db={executeQuery:(q,v)=>pool.query(q,v),executeTransaction:async queries=>{
   const c=await pool.connect();try{await c.query('BEGIN');const out=[];for(const x of queries)out.push(await c.query(x.query,x.values));await c.query('COMMIT');return out;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}

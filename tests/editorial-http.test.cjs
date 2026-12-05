@@ -8,9 +8,11 @@ async function request(path,method='GET',body,token) {
 }
 test('actual HTTP authorization, video publication boundaries, scope and metadata',async()=>{
   const ids=(await request('/__qa/ids')).data;
-  const token=role=>jwt.sign({id:ids.author,role,full_name:'Local Editor'},'local-editorial-qa-only',{expiresIn:'10m'});
+  const token=role=>jwt.sign({id:role==='superadmin'?ids.admin:ids.author,role,full_name:'Local Editor'},'local-editorial-qa-only',{expiresIn:'10m'});
   assert.equal((await request('/api/v1/cms/youtube-videos')).status,401);
   assert.equal((await request('/api/v1/categories/'+ids.category+'/editorial','PUT',{lead_id:null,supporting_ids:[],editor_ids:[]},token('author'))).status,403);
+  const forged=jwt.sign({id:ids.author,role:'superadmin'},'local-editorial-qa-only',{expiresIn:'10m'});
+  assert.equal((await request('/api/v1/categories/'+ids.category+'/editorial','PUT',{lead_id:null,supporting_ids:[],editor_ids:[]},forged)).status,403);
   const publicList=await request('/api/v1/youtube-videos?active=all&limit=100');
   assert.ok(publicList.data.data.every(v=>v.is_active&&v.status==='published'));
   assert.equal((await request('/api/v1/youtube-videos/'+ids.videos[9])).status,404);
