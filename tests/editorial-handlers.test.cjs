@@ -24,6 +24,12 @@ function handler(module) {
 }
 const id='123e4567-e89b-42d3-a456-426614174000';
 const req=body=>({params:{id},body,query:{},userMeta:{id,role:'superadmin'},headers:{},socket:{}});
+test('private video detail derives ownership from the session, validates locale and disables caching',async()=>{
+ const h=handler('youtube'),headers={},res={setHeader:(key,value)=>headers[key]=value};
+ const request={...req({}),userMeta:{id,role:'author'},query:{lang:'uz',actorId:'forged',actorRole:'superadmin',publicOnly:true}};
+ assert.equal((await h.api.getCmsVideo(request,res)).err,null);assert.equal(h.read().actorId,id);assert.equal(h.read().actorRole,'author');assert.equal(h.read().publicOnly,false);assert.equal(h.read().lang,'uz');assert.equal(headers['Cache-Control'],'no-store');
+ assert.ok((await h.api.getCmsVideo({...request,params:{id:'invalid'}},res)).err);
+});
 test('user mutations take the actor from the authenticated session and reject a missing actor',async()=>{
  const h=handler('user');
  for(const [method,body]of [['addAuthor',{email:'audit@example.com',password:'LocalAudit!Aa9',full_name:'Audit user',role:'superadmin',actor_id:'forged'}],['updateUser',{full_name:'New name',actor_id:'forged'}],['deleteUser',{}]]){

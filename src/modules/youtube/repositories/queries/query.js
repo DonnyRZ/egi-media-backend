@@ -28,5 +28,10 @@ class YoutubeQuery {
   findOneById(id, publicOnly=false) {
     return this.db.executeQuery(`SELECT ${COLUMNS} FROM youtube_videos v WHERE v.id=$1 ${publicOnly ? "AND v.is_active AND v.status='published'" : ''} LIMIT 1`,[id]);
   }
+  findOneForCms(id, {actorId, actorRole}) {
+    const owner = actorRole === 'superadmin' ? '' : 'AND v.author_id=$2::uuid';
+    const values = actorRole === 'superadmin' ? [id] : [id, actorId || null];
+    return this.db.executeQuery(`SELECT ${COLUMNS} FROM youtube_videos v WHERE v.id=$1 ${owner} LIMIT 1`,values);
+  }
 }
 module.exports=YoutubeQuery;

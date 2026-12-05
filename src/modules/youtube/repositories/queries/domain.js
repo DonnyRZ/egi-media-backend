@@ -112,9 +112,11 @@ class YoutubeQueryDomain {
     });
   }
 
-  async getYoutubeVideo({ id, lang, publicOnly }) {
+  async getYoutubeVideo({ id, lang, publicOnly = true, actorId, actorRole }) {
     const requestedLocale = lang || DEFAULT_LOCALE;
-    const result = await this.query.findOneById(id, publicOnly);
+    const result = publicOnly
+      ? await this.query.findOneById(id, true)
+      : await this.query.findOneForCms(id, { actorId, actorRole });
     if (!result) {
       return wrapper.error(new InternalServerError("Unable to retrieve YouTube video"));
     }

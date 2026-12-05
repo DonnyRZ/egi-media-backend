@@ -61,15 +61,18 @@ const deleteYoutubeVideo = async (req, res) => {
 
 
 const listCmsVideos = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const payload = validator.isValidPayload(req.query, queryModel.listVideosParamType);
   if (payload.err) return sendResponse(payload, res);
   return paginationResponse(await queryHandler.listYoutubeVideos({ ...payload.data,
     publicOnly: false, actorId: req.userMeta.id, actorRole: req.userMeta.role }), res);
 };
 const getCmsVideo = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const payload = validator.isValidPayload({id: req.params.id, lang:req.query.lang}, queryModel.getVideoParamType);
   if (payload.err) return sendResponse(payload,res);
-  return sendResponse(await queryHandler.getYoutubeVideo(payload.data),res);
+  return sendResponse(await queryHandler.getYoutubeVideo({ ...payload.data,
+    publicOnly: false, actorId: req.userMeta.id, actorRole: req.userMeta.role }),res);
 };
 
 module.exports = {

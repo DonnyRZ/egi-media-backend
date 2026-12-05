@@ -34,6 +34,8 @@ The account mutation and audit insert run in one PostgreSQL transaction. Audit f
 
 The existing `/api/v1/youtube-videos` list and detail are public active/published only, even when a caller supplies `active=all`. Private list/detail use `/api/v1/cms/youtube-videos`; authors list their own videos, while superadmins can read all. Existing create/update/delete ownership and review/publish rules remain.
 
+Authors can also read their own private detail, including videos awaiting review. Other authors' IDs return 404; the authenticated session supplies ownership, never query parameters. Private video list/detail responses use `Cache-Control: no-store`. The detail query defaults to public visibility unless the CMS handler explicitly requests a session-scoped read. No migration is required. Regressions: `tests/video-detail-access.test.cjs` and `tests/editorial-handlers.test.cjs`.
+
 New optional fields: `format` (`horizontal` or `short`), `poster_landscape`, `poster_portrait`, `duration_seconds`, `category_id`, `program_id`, `episode_number`. Omitted update fields retain previous values. Explicit null clears optional metadata. New `/shorts/` URLs default to `short`; existing unambiguously recognized Shorts receive that format during migration. YouTube URL validation uses exact hostname and an 11-character video ID, supporting watch/query, short, embed and youtu.be URLs.
 
 Public list filters: `format`, `category_id`, `program_id`, `collection_id`, `search`, `lang`, `page`, `limit` (1–100). Programs order episodes by episode number, then created time and ID; collection lists respect curated positions and omit unavailable or mismatched formats.
