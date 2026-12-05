@@ -118,11 +118,13 @@ async function translateArticle(titleId, contentId, summaryId = "") {
         status: validated.value.status,
       });
       return {
-        ...validated.value,
+        status: validated.value.status === "invalid_input" ? "invalid_input" : "processing_failed",
+        result: emptyResult(),
         meta: {
           requestId,
           promptId: PROMPT_ID,
           promptVersion: PROMPT_VERSION,
+          error: validated.code,
         },
       };
     }

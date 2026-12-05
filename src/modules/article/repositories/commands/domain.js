@@ -211,6 +211,7 @@ class ArticleCommandDomain {
     let translationStatus = "none";
     if (isAiTranslationStatus(finalStatus)) {
       translationStatus = localesComplete({
+        summary,
         en: resolvedTranslations.en,
         uz: resolvedTranslations.uz,
       })
@@ -333,14 +334,6 @@ class ArticleCommandDomain {
     const becomingFinal =
       isAiTranslationStatus(nextStatus) &&
       (!isAiTranslationStatus(article.status) || contentChanged);
-    const missingLocales = TRANSLATION_LOCALES.some((loc) => {
-      const entry = translations?.[loc];
-      const hasPayload = entry?.title?.trim() && entry?.content?.trim();
-      const hasStored =
-        article[`title_${loc}`]?.trim() && article[`content_${loc}`]?.trim();
-      return !hasPayload && (contentChanged || !hasStored);
-    });
-
     // Persist explicit EN/UZ overrides only (AI runs async via the queue).
     const translationValues = {};
     if (translations) {
@@ -373,14 +366,17 @@ class ArticleCommandDomain {
     let nextTranslationStatus;
     if (isAiTranslationStatus(nextStatus)) {
       const mergedForCheck = {
+        summary: summary !== undefined ? summary : article.summary,
         title_en: translationValues.title_en ?? article.title_en,
         content_en: translationValues.content_en ?? article.content_en,
+        summary_en: translationValues.summary_en !== undefined ? translationValues.summary_en : article.summary_en,
         title_uz: translationValues.title_uz ?? article.title_uz,
         content_uz: translationValues.content_uz ?? article.content_uz,
+        summary_uz: translationValues.summary_uz !== undefined ? translationValues.summary_uz : article.summary_uz,
       };
       if (localesComplete(mergedForCheck)) {
         nextTranslationStatus = "ready";
-      } else if (becomingFinal || missingLocales || article.translation_status === "failed") {
+      } else if (becomingFinal || !["pending", "processing"].includes(article.translation_status)) {
         nextTranslationStatus = "pending";
       }
     } else if (status !== undefined && !isAiTranslationStatus(nextStatus)) {
