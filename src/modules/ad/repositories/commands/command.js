@@ -1,7 +1,7 @@
 const collection = "ads";
 
 const RETURNING_COLUMNS = `
-  id, title, image_url, target_url, placement, is_active,
+  id, title, image_url, target_url, placement, is_active, scope, category_id,
   clicks, impressions, created_at, updated_at, image_width, image_height, image_receipt
 `;
 

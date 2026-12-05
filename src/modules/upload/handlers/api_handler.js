@@ -23,7 +23,7 @@ const uploadFile = async (req, res) => {
     try {
       if (!Object.hasOwn(RATIOS, req.query.placement)) throw new Error("Choose a homepage advertisement placement");
       if (!file?.size) throw new Error("Choose an advertisement image");
-      dimensions = inspectAdImage(file, req.query.placement);
+      dimensions = await inspectAdImage(file, req.query.placement);
     } catch (error) {
       return sendResponse(wrapper.error(new BadRequestError(error.message)), res);
     }

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const sharp = require('sharp');
 const { PGlite } = require('@electric-sql/pglite');
 process.env.ACCESS_TOKEN_SECRET = 'local-test-only-ad-metadata-signing-key';
 const auth = require.resolve('../src/middlewares/verifyToken');
@@ -27,12 +28,10 @@ const migration = sql('034_homepage_ad_slots.sql');
 const admin = { Authorization: 'Bearer superadmin' };
 
 function png(width, height) {
-  const result = Buffer.alloc(33); Buffer.from('89504e470d0a1a0a', 'hex').copy(result);
-  result.writeUInt32BE(13, 8); result.write('IHDR', 12); result.writeUInt32BE(width, 16); result.writeUInt32BE(height, 20);
-  result[24] = 8; result[25] = 2; return result;
+  return sharp({create:{width,height,channels:3,background:'#26568c'}}).png().toBuffer();
 }
 async function upload(placement, width, height, role = 'superadmin') {
-  const body = new FormData(); body.append('file', new Blob([png(width, height)], { type: 'image/png' }), 'ad.png');
+  const body = new FormData(); body.append('file', new Blob([await png(width, height)], { type: 'image/png' }), 'ad.png');
   const response = await fetch(`${base}/api/v1/uploads?purpose=ad&placement=${placement}`, { method: 'POST', headers: { Authorization: `Bearer ${role}` }, body });
   return { status: response.status, body: await response.json() };
 }
@@ -51,7 +50,7 @@ before(async () => {
 });
 after(async () => { await new Promise(resolve => listener.close(resolve)); await pg.close(); });
 
-test('additive migration preserves legacy IDs, images and counters; exactly three CMS slots', async () => {
+test('migration 034 preserves legacy IDs, images and counters while introducing its original three CMS slots', async () => {
   await pg.exec(migration); // A rerun neither duplicates slots nor changes existing assets.
   const rows = (await pg.query('SELECT * FROM ads ORDER BY placement')).rows;
   assert.equal(rows.length, 4);
@@ -66,7 +65,7 @@ test('upload validates actual binary dimensions, ratio, role and preserves bytes
   assert.equal((await upload('LEADERBOARD', 1800, 240)).status, 201);
   const valid = await upload('IN_FEED', 1080, 1440); assert.equal(valid.status, 201);
   assert.equal(valid.body.data.width, 1080); assert.equal(valid.body.data.height, 1440);
-  assert.deepEqual([...objects.values()].find(value => value.readUInt32BE(16) === 1080), png(1080, 1440));
+  assert.deepEqual([...objects.values()].find(value => value.readUInt32BE(16) === 1080), await png(1080, 1440));
   assert.equal((await upload('LEADERBOARD', 1280, 720)).status, 400);
   assert.equal((await upload('IN_FEED', 970, 250)).status, 400);
   assert.equal((await upload('IN_FEED', 1280, 720)).status, 400);
@@ -115,4 +114,25 @@ test('existing banner receipt survives the ratio change; replacement must follow
   assert.equal((await upload('LEADERBOARD', 1920, 367)).status, 400);
   const replacement = await upload('LEADERBOARD', 1800, 240);
   assert.equal((await write(id, { ...payload, image_url: replacement.body.data.url, image_receipt: replacement.body.data.image_receipt })).status, 200);
+});
+
+test('truncated advertisement pixels are rejected before storage or signed receipt creation',async()=>{
+ const complete=await png(1983,264),before=objects.size;
+ for(const buffer of [complete.subarray(0,33),complete.subarray(0,50)]){
+  const body=new FormData();body.append('file',new Blob([buffer],{type:'image/png'}),'truncated.png');
+  const response=await fetch(`${base}/api/v1/uploads?purpose=ad&placement=LEADERBOARD`,{method:'POST',headers:admin,body});const result=await response.json();assert.equal(response.status,400);assert.equal(result.data?.image_receipt,undefined);assert.match(result.message,/cannot be decoded/);assert.equal(objects.size,before);
+ }
+});
+test('complete PNG JPEG WebP and AVIF ad images still validate without rewriting source bytes',async()=>{
+ const {inspectAdImage}=require('../src/helpers/storage/ad-image');
+ for(const [format,mimetype]of [['png','image/png'],['jpeg','image/jpeg'],['webp','image/webp'],['avif','image/avif']]){
+  const buffer=await sharp({create:{width:160,height:90,channels:3,background:'#214f83'}})[format]().toBuffer(),original=Buffer.from(buffer);
+  assert.deepEqual(await inspectAdImage({buffer,mimetype},'HERO_BELOW'),{width:160,height:90});assert.deepEqual(buffer,original);
+ }
+});
+test('media advertisement update returns its real scope and category identity',async()=>{
+ const id='00000000-0000-4000-8000-000000004001',category='11110000-0000-4000-8000-000000001001';
+ await pg.query("UPDATE ads SET scope='category',category_id=$2 WHERE id=$1",[id,category]);
+ const image=await upload('LEADERBOARD',1983,264);assert.equal(image.status,201);const result=await write(id,{title:'Media campaign',image_url:image.body.data.url,image_receipt:image.body.data.image_receipt,target_url:'https://example.test',is_active:true});assert.equal(result.status,200);assert.equal(result.body.data.scope,'category');assert.equal(result.body.data.category_id,category);
+ const detail=await(await fetch(`${base}/api/v1/ads/${id}`,{headers:admin})).json();assert.equal(detail.data.scope,result.body.data.scope);assert.equal(detail.data.category_id,result.body.data.category_id);
 });

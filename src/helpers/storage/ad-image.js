@@ -1,5 +1,6 @@
 const { createHmac, timingSafeEqual } = require("node:crypto");
 const { imageSize } = require("image-size");
+const sharp = require("sharp");
 const config = require("../../config/global_config");
 
 const PROFILES = require('../../config/ad-profiles.json');
@@ -17,13 +18,20 @@ function validateDimensions(placement, width, height) {
   }
 }
 
-function inspectAdImage(file, placement) {
+async function inspectAdImage(file, placement) {
   const result = imageSize(file.buffer);
   if (FORMATS[result.type] !== file.mimetype) throw new Error("Use a valid PNG, JPG, WebP, or AVIF advertisement image");
   const rotated = [5, 6, 7, 8].includes(result.orientation);
   const width = rotated ? result.height : result.width;
   const height = rotated ? result.width : result.height;
   validateDimensions(placement, width, height);
+  // Metadata alone accepts truncated files. Decode the complete image before
+  // signing it, while storing the original buffer unchanged.
+  try {
+    await sharp(file.buffer, { failOn: "warning", limitInputPixels: 40000000, animated: true }).stats();
+  } catch {
+    throw new Error("Image cannot be decoded. Upload a complete PNG, JPG, WebP, or AVIF file.");
+  }
   return { width, height };
 }
 
