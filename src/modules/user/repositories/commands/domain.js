@@ -8,6 +8,7 @@ const {
   NotFoundError,
   ConflictError,
   BadRequestError,
+  ForbiddenError,
 } = require("../../../../helpers/errors");
 const ctx = "User-Command-Domain";
 
@@ -40,6 +41,9 @@ class UserCommandDomain {
       return wrapper.error(new NotFoundError("User not found"));
     }
 
+    if (id === payload.actor_id && role !== undefined && role !== userExists.data.role) {
+      return wrapper.error(new ForbiddenError('You cannot change the role of your current account'));
+    }
     const oldData = userSnapshot(userExists.data);
     const newData = { full_name: full_name ?? oldData.full_name, role: role ?? oldData.role };
     const result = await this.command.updateUser(
@@ -57,6 +61,9 @@ class UserCommandDomain {
   // ─── Soft Delete User ───────────────────────────────────────────────────────
   async deleteUser(payload) {
     const { id } = payload;
+    if (id === payload.actor_id) {
+      return wrapper.error(new ForbiddenError('You cannot delete your current account'));
+    }
 
     // Cek user exist
     const userExists = await this.query.findUserExistsById(id);

@@ -2,7 +2,8 @@ const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
 const { encrypt } = require("../../../../helpers/utils/crypto_helper");
 const { buildAuditLogQuery } = require("../../../../helpers/utils/audit_log");
-const { InternalServerError } = require("../../../../helpers/errors");
+const { InternalServerError, ConflictError } = require("../../../../helpers/errors");
+const { protectionQueries } = require('./protection-queries');
 const ctx = "User-Command";
 
 class Command {
@@ -10,13 +11,20 @@ class Command {
     this.db = db;
   }
 
-  async mutateWithAudit(query, values, audit) {
-    const results = await this.db.executeTransaction([
-      { query, values, minRowCount: 1 },
-      { ...buildAuditLogQuery(audit), minRowCount: 1 },
-    ]);
+  async mutateWithAudit(query, values, audit, guards = []) {
+    let results;
+    try {
+      results = await this.db.executeTransaction([
+        ...guards,
+        { query, values, minRowCount: 1 },
+        { ...buildAuditLogQuery(audit), minRowCount: 1 },
+      ], { throwOnError: true });
+    } catch (error) {
+      if (error instanceof ConflictError) throw error;
+      throw new InternalServerError("Unable to save user and audit log");
+    }
     if (!results) throw new InternalServerError("Unable to save user and audit log");
-    return results[0];
+    return results[guards.length];
   }
 
   // ─── Insert User (digunakan oleh superadmin untuk menambah author) ──────────
@@ -89,7 +97,7 @@ class Command {
         RETURNING id, email, full_name, role, login_provider, email_verified_at, last_login_at, created_at, updated_at
       `;
 
-      const result = await this.mutateWithAudit(query, values, audit);
+      const result = await this.mutateWithAudit(query, values, audit, protectionQueries(id, role === undefined || role === 'superadmin'));
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("User not found");
@@ -112,7 +120,7 @@ class Command {
           AND deleted_at IS NULL
       `;
 
-      const result = await this.mutateWithAudit(query, [id], audit);
+      const result = await this.mutateWithAudit(query, [id], audit, protectionQueries(id, false));
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("User not found");
