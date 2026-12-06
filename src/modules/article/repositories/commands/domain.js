@@ -1,3 +1,5 @@
+const {isEditorialLead}=require('../../../../helpers/utils/cms-permissions');
+const {assertStatus}=require('../../../../helpers/utils/editorial-write');
 const { v4: uuidv4 } = require("uuid");
 const Command = require("./command");
 const Query = require("../queries/query");
@@ -58,9 +60,10 @@ function buildTranslationValues(resolvedTranslations) {
 // ─── Validasi status transition yang diizinkan ────────────────────────────────
 const ALLOWED_TRANSITIONS = {
   draft: ["review", "scheduled", "published"],
-  review: ["published", "draft"],
+  review: ["approved", "published", "draft"],
+  approved: ["published", "scheduled", "draft", "review"],
   scheduled: ["published", "draft"],
-  published: ["archived"],
+  published: ["archived", "draft"],
   archived: ["draft", "published"],
 };
 
@@ -178,7 +181,7 @@ class ArticleCommandDomain {
 
   // ─── Create Article ─────────────────────────────────────────────────────────
   async createArticle(payload) {
-    if(payload.actor_role!=='superadmin' && !['draft','review',undefined].includes(payload.status))return wrapper.error(new ForbiddenError('Only superadmin can publish or schedule articles'));
+    if(!isEditorialLead(payload.actor_role) && !['draft','review',undefined].includes(payload.status))return wrapper.error(new ForbiddenError('Only superadmin can publish or schedule articles'));
     try { await validateMediaPlacement(this.db,payload,payload.category_id); } catch(error) { return wrapper.error(error); }
     const {
       author_id, category_id,
@@ -280,6 +283,7 @@ class ArticleCommandDomain {
 
   // ─── Update Article ─────────────────────────────────────────────────────────
   async updateArticle(payload) {
+    if(payload.actor_role==='author'){ if(['published','scheduled','approved'].includes(payload.status))return wrapper.error(new ForbiddenError('Simpan perubahan sebagai draf, lalu ajukan persetujuan. Gunakan tindakan Terbitkan untuk versi yang telah disetujui.')); payload={...payload,status:payload.status==='review'?'review':'draft'}; }
     const {
       id, actor_id, actor_role,
       category_id, title, summary,
@@ -298,7 +302,7 @@ class ArticleCommandDomain {
     const article = articleExists.data;
 
     // Cek ownership: hanya superadmin atau author artikel itu sendiri
-    if (actor_role !== "superadmin" && article.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && article.author_id !== actor_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to update this article"));
     }
 
@@ -393,7 +397,7 @@ class ArticleCommandDomain {
     const slug = title ? generateSlug(title) : undefined;
 
     const updateResult = await this.command.updateArticle({
-      imageMetadata: {...payload,resolved_category_id:nextCategoryId},
+      imageMetadata: {...payload,resolved_category_id:nextCategoryId,expected_version:payload.expected_version??article.editorial_version},
       id, category_id, title, slug,
       summary, content, featured_image, placements, translationValues, status, published_at: effectivePublishedAt,
       topic_ids, tag_ids, updatedFields,
@@ -478,7 +482,7 @@ class ArticleCommandDomain {
     }
 
     const article = articleExists.data;
-    if (actor_role !== "superadmin" && article.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && article.author_id !== actor_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to update this article"));
     }
 
@@ -559,11 +563,11 @@ class ArticleCommandDomain {
     const article = articleExists.data;
 
     // Cek ownership
-    if (actor_role !== "superadmin" && article.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && article.author_id !== actor_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to delete this article"));
     }
 
-    const result = await this.command.softDeleteArticle(id);
+    const result = await this.command.softDeleteArticle(id, payload, article.editorial_version);
     if (result.err) {
       logger.error(ctx, "deleteArticle", "Failed to delete article", result.err);
       return wrapper.error(result.err);
@@ -607,14 +611,15 @@ class ArticleCommandDomain {
     const article = articleExists.data;
 
     // Cek ownership
-    if (actor_role !== "superadmin" && article.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && article.author_id !== actor_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to change this article's status"));
     }
 
     // Author hanya boleh submit review atau kembali ke draft (termasuk unarchive
     // ke draft). Publish, schedule, archive, dan republish = superadmin.
-    const AUTHOR_ALLOWED_STATUS = ["review", "draft"];
-    if (actor_role !== "superadmin" && !AUTHOR_ALLOWED_STATUS.includes(status)) {
+    const AUTHOR_ALLOWED_STATUS = ["review", "draft", "published", "scheduled"];
+    try { assertStatus(actor_role,article,status); } catch(error) { return wrapper.error(error); }
+    if (!isEditorialLead(actor_role) && !AUTHOR_ALLOWED_STATUS.includes(status)) {
       return wrapper.error(
         new ForbiddenError("Only superadmin can publish, schedule, archive, or republish articles")
       );
@@ -662,6 +667,7 @@ class ArticleCommandDomain {
     }
 
     const result = await this.command.updateArticleStatus({
+      actor:payload,expected_version:payload.expected_version??article.editorial_version,
       id,
       status,
       published_at: finalPublishedAt,
@@ -877,7 +883,7 @@ class ArticleCommandDomain {
     }
 
     const article = articleExists.data;
-    if (actor_role !== "superadmin" && article.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && article.author_id !== actor_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to retry translation for this article"));
     }
 

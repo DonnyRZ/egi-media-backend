@@ -40,6 +40,7 @@ class YoutubeQueryDomain {
       url: row.url,
       is_active: row.is_active !== false,
       author_id: row.author_id || null,
+
       status: row.status || (row.is_active !== false ? "published" : "review"),
       created_at: row.created_at,
       format: row.format || "horizontal",
@@ -81,6 +82,7 @@ class YoutubeQueryDomain {
       url: row.url,
       is_active: row.is_active !== false,
       author_id: row.author_id || null,
+
       status: row.status || (row.is_active !== false ? "published" : "review"),
       translations,
       created_at: row.created_at,
@@ -102,7 +104,7 @@ class YoutubeQueryDomain {
     }
 
     const total = count.rows[0]?.total || 0;
-    const items = rows.rows.map((row) => this.mapListItem(row, requestedLocale));
+    const items = rows.rows.map((row) => ({...this.mapListItem(row, requestedLocale),...(!payload.publicOnly?{editorial_version:row.editorial_version,approved_version:row.approved_version,approved_by:row.approved_by,approved_at:row.approved_at,review_note:row.review_note}:{})}));
 
     return wrapper.paginationData(items, {
       page: payload.page,
@@ -123,7 +125,7 @@ class YoutubeQueryDomain {
     if (result.rows.length === 0) {
       return wrapper.error(new NotFoundError("YouTube video not found"));
     }
-    return wrapper.data(this.mapVideoDetail(result.rows[0], requestedLocale));
+    return wrapper.data({...this.mapVideoDetail(result.rows[0], requestedLocale),...(!publicOnly?{editorial_version:result.rows[0].editorial_version,approved_version:result.rows[0].approved_version,approved_by:result.rows[0].approved_by,approved_at:result.rows[0].approved_at,review_note:result.rows[0].review_note}:{})});
   }
 }
 

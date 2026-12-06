@@ -18,7 +18,7 @@ async function findEditorIds(db) {
   const result = await db.executeQuery(
     `SELECT id
      FROM users
-     WHERE role::text IN ('superadmin', 'admin')
+     WHERE role::text IN ('superadmin', 'editor_in_chief')
        AND deleted_at IS NULL;`,
     []
   );

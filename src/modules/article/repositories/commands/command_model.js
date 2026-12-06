@@ -59,7 +59,7 @@ const createArticleParamType = joi.object({
     .optional(),
   status: joi
     .string()
-    .valid("draft", "review", "scheduled", "published", "archived")
+    .valid("draft", "review", "approved", "scheduled", "published", "archived")
     .default("draft"),
   published_at: joi.date().iso().optional().allow(null),
   // Exactly one topic (or none). Arrays longer than 1 are rejected.
@@ -73,6 +73,7 @@ const updateArticleParamType = joi.object({
   ...mediaFields,
   id: joi.string().uuid().required(),
   actor_id: joi.string().uuid().required(),
+  expected_version:joi.number().integer().min(1).optional(),
   actor_role: joi.string().required(),
   category_id: joi.string().uuid().optional().allow(null),
   title: joi.string().max(255).optional(),
@@ -90,7 +91,7 @@ const updateArticleParamType = joi.object({
     .optional(),
   status: joi
     .string()
-    .valid("draft", "review", "scheduled", "published", "archived")
+    .valid("draft", "review", "approved", "scheduled", "published", "archived")
     .optional(),
   published_at: joi.date().iso().optional().allow(null),
   topic_ids: joi.array().items(joi.string().uuid()).max(1).optional(),
@@ -102,6 +103,7 @@ const updateArticleParamType = joi.object({
 const updatePlacementsParamType = joi.object({
   id: joi.string().uuid().required(),
   actor_id: joi.string().uuid().required(),
+  expected_version:joi.number().integer().min(1).optional(),
   actor_role: joi.string().required(),
   placements: placementsSchema.required(),
   headline_position: joi.number().integer().min(1).max(5).allow(null).optional(),
@@ -111,6 +113,7 @@ const updatePlacementsParamType = joi.object({
 const deleteArticleParamType = joi.object({
   id: joi.string().uuid().required(),
   actor_id: joi.string().uuid().required(),
+  expected_version:joi.number().integer().min(1).optional(),
   actor_role: joi.string().required(),
 });
 
@@ -118,10 +121,11 @@ const deleteArticleParamType = joi.object({
 const changeStatusParamType = joi.object({
   id: joi.string().uuid().required(),
   actor_id: joi.string().uuid().required(),
+  expected_version:joi.number().integer().min(1).optional(),
   actor_role: joi.string().required(),
   status: joi
     .string()
-    .valid("draft", "review", "scheduled", "published", "archived")
+    .valid("draft", "review", "approved", "scheduled", "published", "archived")
     .required(),
   published_at: joi.date().iso().optional().allow(null),
 });
@@ -152,6 +156,7 @@ const recordArticleViewParamType = joi.object({
 const retryTranslateParamType = joi.object({
   id: joi.string().uuid().required(),
   actor_id: joi.string().uuid().required(),
+  expected_version:joi.number().integer().min(1).optional(),
   actor_role: joi.string().required(),
 });
 

@@ -2,7 +2,7 @@ const verifyToken = require("../middlewares/verifyToken");
 const verifyRoleName = require("../middlewares/verifyRoleName");
 const columnHandler = require("../modules/column/handlers/api_handler");
 
-const writerRoles = ["member", "author", "superadmin"];
+const writerRoles = ["member", "author", "editor_in_chief", "superadmin"];
 
 module.exports = (server) => {
   // Public
@@ -20,13 +20,13 @@ module.exports = (server) => {
   server.get(
     "/api/v1/columns/pending",
     verifyToken,
-    verifyRoleName(["superadmin"]),
+    verifyRoleName(["superadmin", "editor_in_chief"]),
     columnHandler.getPendingColumns
   );
   server.get(
     "/api/v1/columns/manage",
     verifyToken,
-    verifyRoleName(["superadmin"]),
+    verifyRoleName(["superadmin", "editor_in_chief"]),
     columnHandler.getManageColumns
   );
   server.get("/api/v1/columns/saved", verifyToken, columnHandler.getSavedColumns);
@@ -81,13 +81,13 @@ module.exports = (server) => {
   server.post(
     "/api/v1/columns/:id/approve",
     verifyToken,
-    verifyRoleName(["superadmin"]),
+    verifyRoleName(["superadmin", "editor_in_chief"]),
     columnHandler.approveColumn
   );
   server.post(
     "/api/v1/columns/:id/reject",
     verifyToken,
-    verifyRoleName(["superadmin"]),
+    verifyRoleName(["superadmin", "editor_in_chief"]),
     columnHandler.rejectColumn
   );
   server.post(

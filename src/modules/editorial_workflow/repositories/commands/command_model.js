@@ -1,0 +1,2 @@
+const joi=require('joi');
+module.exports={review:joi.object({action:joi.string().valid('approve','revision').required(),expected_version:joi.number().integer().min(1).required(),note:joi.string().trim().max(3000).when('action',{is:'revision',then:joi.required(),otherwise:joi.optional().allow('',null)})}),status:joi.object({status:joi.string().valid('draft','review','published').required(),expected_version:joi.number().integer().min(1).required()}),id:joi.string().uuid().required()};

@@ -21,7 +21,7 @@ before(async () => {
       title text, title_en text, title_uz text, slug text, slug_en text, slug_uz text,
       summary text, summary_en text, summary_uz text, content text, content_en text, content_uz text,
       featured_image text, featured_image_alt text, featured_image_caption text, featured_image_credit text,
-      status text, translation_status text, placements text[], headline_position int,
+      status text,editorial_version integer DEFAULT 1,approved_version integer,approved_by uuid,approved_at timestamptz,review_note text, translation_status text, placements text[], headline_position int,
       published_at timestamptz, created_at timestamptz DEFAULT now(), updated_at timestamptz,
       deleted_at timestamptz);
     CREATE TABLE article_views(article_id uuid);

@@ -15,7 +15,7 @@ module.exports = (server) => {
   server.get(
     "/api/v1/subscriptions/stats",
     verifyToken,
-    verifyRoleName(["superadmin"]),
+    verifyRoleName(["superadmin", "editor_in_chief", "author"]),
     handler.getSubscriptionStats
   );
   server.get(

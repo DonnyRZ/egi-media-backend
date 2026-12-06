@@ -25,7 +25,7 @@ module.exports = (server) => {
   server.get(
     "/api/v1/articles/manage",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.getManageArticles
   );
 
@@ -33,7 +33,7 @@ module.exports = (server) => {
   server.get(
     "/api/v1/articles/stats",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.getArticleStats
   );
 
@@ -41,7 +41,7 @@ module.exports = (server) => {
   server.get(
     "/api/v1/cms/articles/:id",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.getCmsArticleById
   );
 
@@ -59,49 +59,49 @@ module.exports = (server) => {
   server.post(
     "/api/v1/articles",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.createArticle
   );
 
   server.put(
     "/api/v1/articles/:id",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.updateArticle
   );
 
   server.delete(
     "/api/v1/articles/:id",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.deleteArticle
   );
 
   server.patch(
     "/api/v1/articles/:id/status",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.changeArticleStatus
   );
 
   server.patch(
     "/api/v1/articles/:id/placements",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.updateArticlePlacements
   );
 
   server.get(
     "/api/v1/article-translation-jobs",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.getTranslationJobs
   );
 
   server.post(
     "/api/v1/articles/:id/translate/retry",
     verifyToken,
-    verifyRoleName(["author", "superadmin"]),
+    verifyRoleName(["author", "editor_in_chief", "superadmin"]),
     articleHandler.retryTranslate
   );
 };

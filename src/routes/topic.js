@@ -3,7 +3,7 @@ const verifyRoleName = require("../middlewares/verifyRoleName");
 const topicHandler = require("../modules/topic/handlers/api_handler");
 
 module.exports = (server) => {
-  server.get("/api/v1/cms/topics", verifyToken, verifyRoleName(["author", "superadmin"]), topicHandler.listCmsTopics);
+  server.get("/api/v1/cms/topics", verifyToken, verifyRoleName(["author", "editor_in_chief", "superadmin"]), topicHandler.listCmsTopics);
   server.get("/api/v1/topics", topicHandler.listTopics);
   server.get("/api/v1/topics/:id", topicHandler.getTopic);
   server.post("/api/v1/topics", verifyToken, verifyRoleName(["superadmin"]), topicHandler.createTopic);

@@ -3,6 +3,7 @@ const logger = require("../../../../helpers/utils/logger");
 const ctx = "Article-Query";
 
 class Query {
+  async editorialState(id){return this.db.executeQuery('SELECT editorial_version,approved_version,approved_by,approved_at,review_note FROM articles WHERE id=$1 AND deleted_at IS NULL',[id]);}
   constructor(db) {
     this.db = db;
   }

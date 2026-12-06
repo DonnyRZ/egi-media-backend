@@ -14,19 +14,19 @@ module.exports = (server) => {
   server.get(
     "/api/v1/ads",
     verifyToken,
-    verifyRoleName(["superadmin"]),
+    verifyRoleName(["superadmin", "editor_in_chief"]),
     adHandler.listAds
   );
   server.get(
     "/api/v1/ads/:id",
     verifyToken,
-    verifyRoleName(["superadmin"]),
+    verifyRoleName(["superadmin", "editor_in_chief"]),
     adHandler.getAd
   );
   server.put(
     "/api/v1/ads/:id",
     verifyToken,
-    verifyRoleName(["superadmin"]),
+    verifyRoleName(["superadmin", "editor_in_chief"]),
     adHandler.updateAd
   );
 };

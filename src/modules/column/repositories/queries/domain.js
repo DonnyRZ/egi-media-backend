@@ -1,3 +1,4 @@
+const {isEditorialLead}=require('../../../../helpers/utils/cms-permissions');
 const Query = require("./query");
 const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
@@ -199,7 +200,7 @@ class ColumnQueryDomain {
     }
 
     const column = columnResult.data;
-    if (actor_role !== "superadmin" && column.author_id !== author_id) {
+    if (!isEditorialLead(actor_role) && column.author_id !== author_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to access this column"));
     }
 

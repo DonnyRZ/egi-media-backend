@@ -1,7 +1,7 @@
 const {ForbiddenError,ConflictError,BadRequestError}=require('../errors');
 async function validateMediaPlacement(db,payload,categoryId){
   if(payload.media_placement===undefined)return;
-  if(payload.actor_role!=='superadmin')throw new ForbiddenError('Only superadmin can curate media');
+  if(!['superadmin','editor_in_chief','author'].includes(payload.actor_role))throw new ForbiddenError('Anda tidak memiliki akses kurasi media.');
   if(!categoryId)throw new BadRequestError('Select a media first');
   const result=await db.executeQuery('SELECT version FROM media_publications WHERE category_id=$1',[categoryId]);
   if(!result?.rows.length)throw new BadRequestError('Media not found');

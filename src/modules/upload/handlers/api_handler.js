@@ -1,3 +1,4 @@
+const {isEditorialLead}=require('../../../helpers/utils/cms-permissions');
 const { createHash } = require("crypto");
 const wrapper = require("../../../helpers/utils/wrapper");
 const { sendResponse } = require("../../../helpers/utils/response");
@@ -17,8 +18,8 @@ const uploadFile = async (req, res) => {
   const isAd = req.query.purpose === "ad";
   let dimensions;
   if (isAd) {
-    if (req.userMeta?.role !== "superadmin") {
-      return res.status(403).json({ success: false, message: "Only superadmin can upload advertisements", code: 403 });
+    if (!isEditorialLead(req.userMeta?.role)) {
+      return res.status(403).json({ success: false, message: "Hanya Pemimpin Redaksi dan Super Admin yang dapat mengunggah iklan.", code: 403 });
     }
     try {
       if (!Object.hasOwn(RATIOS, req.query.placement)) throw new Error("Choose a homepage advertisement placement");

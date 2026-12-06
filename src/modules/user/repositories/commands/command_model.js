@@ -6,7 +6,7 @@ const updateUserParamType = joi.object({
   full_name: joi.string().max(150).optional(),
   role: joi
     .string()
-    .valid("superadmin", "author", "member", "visitor")
+    .valid("superadmin", "editor_in_chief", "author", "member", "visitor")
     .optional(),
 });
 
@@ -25,7 +25,7 @@ const addAuthorParamType = joi.object({
   email: joi.string().email().required(),
   password: joi.string().min(8).required(),
   full_name: joi.string().max(150).required(),
-  role: joi.string().valid("author", "superadmin").default("author"),
+  role: joi.string().valid("author", "editor_in_chief", "superadmin").default("author"),
 });
 
 module.exports = {

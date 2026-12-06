@@ -6,7 +6,7 @@ const getUsersParamType = joi.object({
   search: joi.string().optional().allow("", null),
   role: joi
     .string()
-    .valid("superadmin", "author", "member", "visitor")
+    .valid("superadmin", "editor_in_chief", "author", "member", "visitor")
     .optional()
     .allow("", null),
   sort: joi

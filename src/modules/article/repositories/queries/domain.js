@@ -1,3 +1,4 @@
+const {isEditorialLead}=require('../../../../helpers/utils/cms-permissions');
 const Query = require("./query");
 const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
@@ -248,6 +249,7 @@ class ArticleQueryDomain {
       this.query.findArticleTags(id),
     ]);
 
+    if(!publicOnly&&payload.actor_role==='author'&&articleResult.data.author_id!==payload.actor_id)return wrapper.error(new (require('../../../../helpers/errors').ForbiddenError)('Penulis hanya dapat membuka draf artikelnya sendiri.'));
     const article = this.mapArticleDetail(
       articleResult.data,
       topicsResult.err ? [] : topicsResult.data,
@@ -256,6 +258,7 @@ class ArticleQueryDomain {
     );
 
     logger.info(ctx, "getArticleById", "Fetched article successfully", { id });
+    if(!publicOnly){const editorial=await this.query.editorialState(id);if(!editorial)return wrapper.error(new (require('../../../../helpers/errors').InternalServerError)('Editorial state unavailable'));Object.assign(article,editorial.rows[0]);}
     return wrapper.data(article);
   }
 
@@ -455,7 +458,7 @@ class ArticleQueryDomain {
     const { user_id, actor_role, limit } = payload;
     const result = await this.query.findTranslationJobs({
       user_id,
-      is_superadmin: actor_role === "superadmin",
+      is_superadmin: isEditorialLead(actor_role),
       limit: limit || 30,
     });
     if (result.err) {

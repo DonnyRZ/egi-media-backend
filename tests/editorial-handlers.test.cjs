@@ -10,6 +10,7 @@ function handler(module) {
   const model=require('../src/modules/'+module+'/repositories/commands/command_model');
   const queryModel=require('../src/modules/'+module+'/repositories/queries/query_model');
   const imports={
+    '../../../helpers/utils/cms-permissions':require('../src/helpers/utils/cms-permissions'),
     '../repositories/commands/command_handler':commands,
     '../repositories/commands/command_model':model,
     '../repositories/queries/query_handler':commands,

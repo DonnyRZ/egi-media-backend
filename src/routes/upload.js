@@ -35,7 +35,7 @@ module.exports = (server) => {
   server.post(
     "/api/v1/uploads",
     verifyToken,
-    verifyRoleName(["member", "author", "superadmin"]),
+    verifyRoleName(["member", "author", "editor_in_chief", "superadmin"]),
     receiveImage,
     uploadHandler.uploadFile
   );

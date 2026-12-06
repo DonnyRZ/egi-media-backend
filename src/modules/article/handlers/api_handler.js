@@ -1,3 +1,4 @@
+const {isEditorialLead}=require('../../../helpers/utils/cms-permissions');
 const commandHandler = require("../repositories/commands/command_handler");
 const commandModel = require("../repositories/commands/command_model");
 const queryHandler = require("../repositories/queries/query_handler");
@@ -119,7 +120,7 @@ const getMyArticles = async (req, res) => {
 const getArticleStats = async (req, res) => {
   const role = req.userMeta?.role;
   const payload = {
-    author_id: role === "superadmin" ? null : req.userMeta?.id,
+    author_id: isEditorialLead(role) ? null : req.userMeta?.id,
   };
   const validatePayload = validator.isValidPayload(
     payload,
@@ -141,7 +142,7 @@ const getManageArticles = async (req, res) => {
     search: req.query.search,
     sort: req.query.sort,
     status: req.query.status,
-    author_id: req.query.author_id,
+    author_id:req.userMeta.role==='author'?req.userMeta.id:req.query.author_id,
     category_id: req.query.category_id,
     topic_id: req.query.topic_id,
     tag_id: req.query.tag_id,
@@ -212,7 +213,7 @@ const getCmsArticleById = async (req, res) => {
     queryModel.getArticleByIdParamType,
   );
   if (validation.err) return sendResponse(validation, res);
-  return sendResponse(await queryHandler.getCmsArticleById(validation.data), res);
+  return sendResponse(await queryHandler.getCmsArticleById({...validation.data,actor_id:req.userMeta.id,actor_role:req.userMeta.role}), res);
 };
 
 // ─── GET /api/v1/articles/slug/:slug ──────────────────────────────────────────
@@ -258,7 +259,7 @@ const updateArticle = async (req, res) => {
     featured_image: req.body.featured_image,
     ...mediaMetadata(req.body),
     translations: req.body.translations,
-    status: req.body.status,
+    status: req.body.status,expected_version:req.body.expected_version,
     published_at: req.body.published_at,
     topic_ids: resolveTopicIdsPayload(req.body),
     tag_ids: req.body.tag_ids,
@@ -322,7 +323,7 @@ const changeArticleStatus = async (req, res) => {
     id: req.params.id,
     actor_id: req.userMeta?.id,
     actor_role: req.userMeta?.role,
-    status: req.body.status,
+    status: req.body.status,expected_version:req.body.expected_version,
     published_at: req.body.published_at,
   };
   const validatePayload = validator.isValidPayload(payload, commandModel.changeStatusParamType);

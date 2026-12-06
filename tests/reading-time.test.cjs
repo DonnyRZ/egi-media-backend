@@ -14,7 +14,8 @@ function domain(kind) {
     if (name.endsWith('/wrapper')) return { data: (data) => ({ data }), error: (err) => ({ err }) };
     if (name.endsWith('/logger')) return { error() {} };
     if (name.endsWith('/errors')) return { NotFoundError: Error, ForbiddenError: Error };
-    throw new Error('Unexpected dependency: ' + name);
+    if(name==='../../../../helpers/utils/cms-permissions')return require('../src/helpers/utils/cms-permissions');
+      throw new Error('Unexpected dependency: ' + name);
   } };
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), sandbox);
   return new sandbox.module.exports({});

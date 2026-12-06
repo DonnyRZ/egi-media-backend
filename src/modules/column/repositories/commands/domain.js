@@ -1,3 +1,4 @@
+const {isEditorialLead}=require('../../../../helpers/utils/cms-permissions');
 const { v4: uuidv4 } = require("uuid");
 const Command = require("./command");
 const Query = require("../queries/query");
@@ -160,11 +161,11 @@ class ColumnCommandDomain {
 
     const column = columnExists.data;
 
-    if (actor_role !== "superadmin" && column.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && column.author_id !== actor_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to update this column"));
     }
 
-    if (actor_role !== "superadmin" && !EDITABLE_STATUSES.includes(column.status)) {
+    if (!isEditorialLead(actor_role) && !EDITABLE_STATUSES.includes(column.status)) {
       return wrapper.error(
         new BadRequestError(`Cannot edit column with status '${column.status}'`)
       );
@@ -242,7 +243,7 @@ class ColumnCommandDomain {
     }
 
     const column = columnExists.data;
-    if (actor_role !== "superadmin" && column.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && column.author_id !== actor_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to delete this column"));
     }
 
@@ -264,7 +265,7 @@ class ColumnCommandDomain {
     }
 
     const column = columnExists.data;
-    if (actor_role !== "superadmin" && column.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && column.author_id !== actor_id) {
       return wrapper.error(new ForbiddenError("You are not allowed to submit this column"));
     }
 
@@ -289,7 +290,7 @@ class ColumnCommandDomain {
   async approveColumn(payload) {
     const { id, actor_id, actor_role, ip_address, user_agent } = payload;
 
-    if (actor_role !== "superadmin") {
+    if (!isEditorialLead(actor_role)) {
       return wrapper.error(new ForbiddenError("Only superadmin can approve columns"));
     }
 
@@ -359,7 +360,7 @@ class ColumnCommandDomain {
     }
 
     const column = columnExists.data;
-    if (actor_role !== "superadmin" && column.author_id !== actor_id) {
+    if (!isEditorialLead(actor_role) && column.author_id !== actor_id) {
       return wrapper.error(
         new ForbiddenError("You are not allowed to retry translation for this column")
       );
@@ -399,7 +400,7 @@ class ColumnCommandDomain {
   async rejectColumn(payload) {
     const { id, actor_id, actor_role, rejection_reason, ip_address, user_agent } = payload;
 
-    if (actor_role !== "superadmin") {
+    if (!isEditorialLead(actor_role)) {
       return wrapper.error(new ForbiddenError("Only superadmin can reject columns"));
     }
 
@@ -616,7 +617,7 @@ class ColumnCommandDomain {
 
     const isCommentOwner = Boolean(actorId) && actorId === commentAuthorId;
     const isColumnAuthor = Boolean(actorId) && actorId === columnAuthorId;
-    const isSuperadmin = role === "superadmin";
+    const isSuperadmin = isEditorialLead(role);
 
     if (!isCommentOwner && !isColumnAuthor && !isSuperadmin) {
       logger.info(ctx, "deleteComment", "Delete denied", {

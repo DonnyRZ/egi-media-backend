@@ -47,7 +47,7 @@ const getMyArticlesParamType = joi.object({
   limit: joi.number().integer().min(1).max(100).default(20),
   status: joi
     .string()
-    .valid("draft", "review", "scheduled", "published", "archived")
+    .valid("draft", "review", "approved", "scheduled", "published", "archived")
     .optional()
     .allow("", null),
   lang: localeParam,
@@ -77,7 +77,7 @@ const getManageArticlesParamType = joi.object({
   sort: joi.string().valid("newest", "oldest", "title", "views").optional(),
   status: joi
     .string()
-    .valid("draft", "review", "scheduled", "published", "archived")
+    .valid("draft", "review", "approved", "scheduled", "published", "archived")
     .optional()
     .allow("", null),
   author_id: joi.string().uuid().optional().allow("", null),

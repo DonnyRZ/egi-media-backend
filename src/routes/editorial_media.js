@@ -2,8 +2,8 @@ const verifyToken=require('../middlewares/verifyToken');
 const verifyRoleName=require('../middlewares/verifyRoleName');
 const handlers=require('../modules/editorial_media/handlers/api_handler');
 module.exports=server=>{
-  const admin=verifyRoleName(['superadmin']);
-  const readers=verifyRoleName(['superadmin','author']);
+  const admin=verifyRoleName(['superadmin','editor_in_chief']);
+  const readers=verifyRoleName(['superadmin','editor_in_chief','author']);
   server.get('/api/v1/categories/:id/editorial',handlers.category);
   server.put('/api/v1/categories/:id/editorial',verifyToken,admin,handlers.slots);
   for(const kind of ['programs','collections']) {

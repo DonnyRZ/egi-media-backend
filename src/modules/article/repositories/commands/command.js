@@ -1,3 +1,4 @@
+const {guardContent,contentError}=require('../../../../helpers/utils/editorial-write');
 const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
 const { InternalServerError, ConflictError } = require("../../../../helpers/errors");
@@ -83,7 +84,7 @@ class Command {
           featured_image, status, published_at, placements,
           title_en, slug_en, summary_en, content_en,
           title_uz, slug_uz, summary_uz, content_uz,
-          translation_status, featured_image_alt, featured_image_caption, featured_image_credit,
+          editorial_version,approved_version,approved_by,approved_at,review_note, translation_status, featured_image_alt, featured_image_caption, featured_image_credit,
           created_at, updated_at
       `;
 
@@ -108,7 +109,7 @@ class Command {
       }
 
       queries.push(...editorialQueries(id,imageMetadata));
-      const locks=editorialLocks(category_id,imageMetadata);queries.unshift(...locks);
+      const locks=[...editorialLocks(category_id,imageMetadata),guardContent('article',id,imageMetadata,null,true)];queries.unshift(...locks);
       const results = await this.db.executeTransaction(queries,{throwOnError:true});
       if (!results || !results[0] || results[0].rowCount === 0) {
         return wrapper.error(new InternalServerError("Unable to create article"));
@@ -118,7 +119,7 @@ class Command {
     } catch (error) {
       logger.error(ctx, "insertArticle", "Error inserting article", error);
       if(error.message==='MEDIA_VERSION_CONFLICT')return wrapper.error(new ConflictError('Pengaturan media berubah. Muat ulang sebelum menyimpan.'));
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
@@ -207,6 +208,7 @@ class Command {
         }
       }
 
+      setClauses.push(`editorial_version=editorial_version+1,approved_version=NULL,approved_by=NULL,approved_at=NULL,review_note=NULL`);
       setClauses.push(`updated_at = NOW()`);
       values.push(id);
 
@@ -221,7 +223,7 @@ class Command {
           featured_image, status, published_at, placements,
           title_en, slug_en, summary_en, content_en,
           title_uz, slug_uz, summary_uz, content_uz,
-          translation_status, featured_image_alt, featured_image_caption, featured_image_credit,
+          editorial_version,approved_version,approved_by,approved_at,review_note, translation_status, featured_image_alt, featured_image_caption, featured_image_credit,
           created_at, updated_at
       `;
 
@@ -248,7 +250,7 @@ class Command {
       }
 
       queries.push(...editorialQueries(id,imageMetadata));
-      const locks=editorialLocks(category_id || imageMetadata.resolved_category_id,imageMetadata);queries.unshift(...locks);
+      const locks=[...editorialLocks(category_id || imageMetadata.resolved_category_id,imageMetadata),guardContent('article',id,imageMetadata,imageMetadata.expected_version)];queries.unshift(...locks);
       const results = await this.db.executeTransaction(queries,{throwOnError:true});
       if (!results || !results[0] || results[0].rowCount === 0) {
         return wrapper.error("Article not found");
@@ -258,7 +260,7 @@ class Command {
     } catch (error) {
       logger.error(ctx, "updateArticle", "Error updating article", error);
       if(error.message==='MEDIA_VERSION_CONFLICT')return wrapper.error(new ConflictError('Pengaturan media berubah. Muat ulang sebelum menyimpan.'));
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
@@ -284,7 +286,7 @@ class Command {
       return wrapper.data(result.rows[0]);
     } catch (error) {
       logger.error(ctx, "updateArticlePlacements", "Error updating placements", error);
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
@@ -419,12 +421,12 @@ class Command {
       return wrapper.data(last?.rows?.[0] ?? { id, headline_position: position });
     } catch (error) {
       logger.error(ctx, "assignHeadlinePosition", "Error assigning headline position", error);
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
   // ─── Soft Delete Article ──────────────────────────────────────────────────────
-  async softDeleteArticle(id) {
+  async softDeleteArticle(id, actor, version) {
     try {
       const query = `
         UPDATE articles
@@ -433,7 +435,7 @@ class Command {
           AND deleted_at IS NULL
       `;
 
-      const result = await this.db.executeQuery(query, [id]);
+      const results=await this.db.executeTransaction([guardContent('article',id,actor,version),{query,values:[id]}],{throwOnError:true});const result=results[1];
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("Article not found");
@@ -442,12 +444,12 @@ class Command {
       return wrapper.data(true);
     } catch (error) {
       logger.error(ctx, "softDeleteArticle", "Error soft deleting article", error);
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
   // ─── Update Article Status ────────────────────────────────────────────────────
-  async updateArticleStatus({
+  async updateArticleStatus({actor,expected_version,
     id,
     status,
     published_at,
@@ -459,6 +461,7 @@ class Command {
         "status = $1",
         "published_at = $2",
         "updated_at = NOW()",
+        ...(["draft","review"].includes(status)?["approved_version=NULL,approved_by=NULL,approved_at=NULL"]:[]),
       ];
       const values = [status, published_at || null];
       let idx = 3;
@@ -490,7 +493,7 @@ class Command {
           title_uz, slug_uz, summary_uz, content_uz
       `;
 
-      const result = await this.db.executeQuery(query, values);
+      const results=await this.db.executeTransaction([guardContent('article',id,actor,expected_version,false,status),{query,values}],{throwOnError:true});const result=results[1];
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("Article not found");
@@ -499,7 +502,7 @@ class Command {
       return wrapper.data(result.rows[0]);
     } catch (error) {
       logger.error(ctx, "updateArticleStatus", "Error updating article status", error);
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
@@ -516,7 +519,7 @@ class Command {
       return wrapper.data(true);
     } catch (error) {
       logger.error(ctx, "insertSavedArticle", "Error saving article", error);
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
@@ -538,7 +541,7 @@ class Command {
       return wrapper.data(true);
     } catch (error) {
       logger.error(ctx, "deleteSavedArticle", "Error removing saved article", error);
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
@@ -554,7 +557,7 @@ class Command {
       return wrapper.data(true);
     } catch (error) {
       logger.error(ctx, "insertArticleShare", "Error recording article share", error);
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 
@@ -570,7 +573,7 @@ class Command {
       return wrapper.data(true);
     } catch (error) {
       logger.error(ctx, "insertArticleView", "Error recording article view", error);
-      return wrapper.error(error);
+      return wrapper.error(contentError(error));
     }
   }
 }

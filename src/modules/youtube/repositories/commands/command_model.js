@@ -32,6 +32,8 @@ const videoPayload = {
   url: youtubeUrl.required(),
   ...metadata,
   is_active: joi.boolean().default(true),
+  status:joi.string().valid('draft','review','published').optional(),
+  expected_version:joi.number().integer().min(1).optional(),
   translations: joi
     .object({
       en: createTranslationEntry.optional(),
@@ -51,6 +53,8 @@ const updateVideoParamType = joi.object({
   url: youtubeUrl.required(),
   ...metadata,
   is_active: joi.boolean().default(true),
+  status:joi.string().valid('draft','review','published').optional(),
+  expected_version:joi.number().integer().min(1).optional(),
   translations: joi
     .object({
       en: updateTranslationEntry.optional(),
