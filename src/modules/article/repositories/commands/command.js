@@ -1,3 +1,4 @@
+const {articleTopicGuards}=require('../../../../helpers/utils/active-topics');
 const {guardContent,contentError}=require('../../../../helpers/utils/editorial-write');
 const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
@@ -109,7 +110,7 @@ class Command {
       }
 
       queries.push(...editorialQueries(id,imageMetadata));
-      const locks=[...editorialLocks(category_id,imageMetadata),guardContent('article',id,imageMetadata,null,true)];queries.unshift(...locks);
+      const locks=[...editorialLocks(category_id,imageMetadata),guardContent('article',id,imageMetadata,null,true),...articleTopicGuards(id,category_id,topic_ids)];queries.unshift(...locks);
       const results = await this.db.executeTransaction(queries,{throwOnError:true});
       if (!results || !results[0] || results[0].rowCount === 0) {
         return wrapper.error(new InternalServerError("Unable to create article"));
@@ -250,7 +251,7 @@ class Command {
       }
 
       queries.push(...editorialQueries(id,imageMetadata));
-      const locks=[...editorialLocks(category_id || imageMetadata.resolved_category_id,imageMetadata),guardContent('article',id,imageMetadata,imageMetadata.expected_version)];queries.unshift(...locks);
+      const locks=[...editorialLocks(category_id || imageMetadata.resolved_category_id,imageMetadata),guardContent('article',id,imageMetadata,imageMetadata.expected_version),...articleTopicGuards(id,category_id || imageMetadata.resolved_category_id,topic_ids)];queries.unshift(...locks);
       const results = await this.db.executeTransaction(queries,{throwOnError:true});
       if (!results || !results[0] || results[0].rowCount === 0) {
         return wrapper.error("Article not found");

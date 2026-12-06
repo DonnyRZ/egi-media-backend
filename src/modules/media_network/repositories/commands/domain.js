@@ -8,6 +8,8 @@ class Domain {
     if(current.version!==payload.version)throw new ConflictError('Pengaturan media berubah. Muat ulang sebelum menyimpan.');
     const topics=await this.query.topics(current.id);const owned=new Set(topics.map(t=>t.id));
     if(payload.topics.some(t=>!owned.has(t.id))||payload.module_topic_ids.some(id=>!owned.has(id)))throw new BadRequestError('Choose topics from this media');
+    const activation=new Map(topics.map(topic=>[topic.id,topic.navigation_active]));for(const topic of payload.topics)activation.set(topic.id,topic.navigation_active);
+    if(payload.module_topic_ids.some(id=>!activation.get(id)&&!current.module_topic_ids.includes(id)))throw new BadRequestError('Pilih topik aktif untuk carousel media.');
     const opening=[payload.lead_id,...payload.supporting_ids].filter(Boolean);
     if(new Set(opening).size!==opening.length)throw new BadRequestError('Opening stories must be different');
     const viral=payload.viral_ids?.filter(Boolean);

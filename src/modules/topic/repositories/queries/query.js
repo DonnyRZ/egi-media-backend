@@ -1,7 +1,7 @@
 const collection = "topics";
 
 const SELECT_COLUMNS = `
-  t.id, t.name, t.slug, t.description, t.category_id,
+  t.id, t.name, t.slug, t.description, t.category_id, t.navigation_active,
   t.name_en, t.slug_en, t.description_en,
   t.name_uz, t.slug_uz, t.description_uz,
   t.created_at, t.updated_at,

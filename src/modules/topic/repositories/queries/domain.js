@@ -38,6 +38,7 @@ class TopicQueryDomain {
       slug: pickLocalized(row, "slug", locale),
       description: pickLocalized(row, "description", locale) || null,
       category_id: row.category_id || null,
+      navigation_active: row.navigation_active === true,
       category: row.category_id
         ? {
             id: row.category_id,
@@ -89,6 +90,7 @@ class TopicQueryDomain {
       slug: pickLocalized(row, "slug", locale),
       description: pickLocalized(row, "description", locale) || null,
       category_id: row.category_id || null,
+      navigation_active: row.navigation_active === true,
       category: row.category_id
         ? {
             id: row.category_id,

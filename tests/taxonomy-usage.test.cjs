@@ -10,7 +10,7 @@ before(async()=>{
   CREATE TABLE categories(id int, name text, slug text, description text,
    name_en text,slug_en text,description_en text,name_uz text,slug_uz text,description_uz text,
    created_at timestamptz,updated_at timestamptz);
-  CREATE TABLE topics(LIKE categories);ALTER TABLE topics ADD COLUMN category_id int;
+  CREATE TABLE topics(LIKE categories);ALTER TABLE topics ADD COLUMN category_id int;ALTER TABLE topics ADD COLUMN navigation_active boolean NOT NULL DEFAULT true;
   CREATE TABLE articles(id int,category_id int,status text,translation_status text,published_at timestamptz,deleted_at timestamptz);
   CREATE TABLE article_topics(article_id int,topic_id int);
   INSERT INTO categories(id,name,slug) VALUES(1,'Used','used'),(2,'Empty','empty');
