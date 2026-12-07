@@ -47,6 +47,8 @@ const updateUser = async (req, res) => {
     id: req.params.id,
     full_name: req.body.full_name,
     role: req.body.role,
+      email: req.body.email,
+      password: req.body.password,
   };
   const validatePayload = validator.isValidPayload(payload, commandModel.updateUserParamType);
   if (validatePayload.err) {

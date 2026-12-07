@@ -25,13 +25,24 @@ class UserCommandDomain {
     this.query = new Query(db);
   }
 
+  async credentials(payload,current) {
+    const fields={};
+    if(payload.email!==undefined&&payload.email!==current.email){
+      const email=payload.email.trim().toLowerCase(),existing=await this.query.findUserByEmail(email);
+      if(!existing.err&&existing.data.id!==payload.id)return wrapper.error(new ConflictError('Email sudah digunakan pengguna lain.'));
+      fields.email=email;
+    }
+    if(payload.password!==undefined)fields.password_hash=await hashHelper.generateHash(payload.password);
+    return wrapper.data(fields);
+  }
+
   // ─── Update User ────────────────────────────────────────────────────────────
   async updateUser(payload) {
     const { id, full_name, role } = payload;
 
     // Pastikan setidaknya ada satu field yang diupdate
-    if (full_name === undefined && role === undefined) {
-      return wrapper.error(new BadRequestError("At least one field (full_name or role) must be provided"));
+    if (full_name === undefined && role === undefined && payload.email===undefined && payload.password===undefined) {
+      return wrapper.error(new BadRequestError("Isi nama, peran, email, atau kata sandi baru yang ingin diubah."));
     }
 
     // Cek user exist
@@ -45,9 +56,11 @@ class UserCommandDomain {
       return wrapper.error(new ForbiddenError('You cannot change the role of your current account'));
     }
     const oldData = userSnapshot(userExists.data);
-    const newData = { full_name: full_name ?? oldData.full_name, role: role ?? oldData.role };
+    const credentials=await this.credentials(payload,userExists.data);if(credentials.err)return credentials;
+    const newData = { full_name: full_name ?? oldData.full_name, role: role ?? oldData.role,
+      ...(credentials.data.email!==undefined||credentials.data.password_hash!==undefined?{updated_fields:[...(credentials.data.email!==undefined?['email']:[]),...(credentials.data.password_hash!==undefined?['password']:[])]}:{}) };
     const result = await this.command.updateUser(
-      { id, full_name, role }, userAudit(payload, id, "UPDATE", oldData, newData),
+      { id, full_name, role,...credentials.data }, userAudit(payload, id, "UPDATE", oldData, newData),
     );
     if (result.err) {
       logger.error(ctx, "updateUser", "Failed to update user", result.err);

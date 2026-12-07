@@ -2,7 +2,7 @@ const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
 const { encrypt } = require("../../../../helpers/utils/crypto_helper");
 const { buildAuditLogQuery } = require("../../../../helpers/utils/audit_log");
-const { InternalServerError, ConflictError } = require("../../../../helpers/errors");
+const { InternalServerError, ConflictError,ForbiddenError } = require("../../../../helpers/errors");
 const { protectionQueries } = require('./protection-queries');
 const ctx = "User-Command";
 
@@ -20,7 +20,8 @@ class Command {
         { ...buildAuditLogQuery(audit), minRowCount: 1 },
       ], { throwOnError: true });
     } catch (error) {
-      if (error instanceof ConflictError) throw error;
+      if (error instanceof ConflictError||error instanceof ForbiddenError) throw error;
+      if(error.code==='23505')throw new ConflictError('Email sudah digunakan pengguna lain.');
       throw new InternalServerError("Unable to save user and audit log");
     }
     if (!results) throw new InternalServerError("Unable to save user and audit log");
@@ -68,11 +69,13 @@ class Command {
   }
 
   // ─── Update User (full_name dan/atau role) ──────────────────────────────────
-  async updateUser({ id, full_name, role }, audit) {
+  async updateUser({ id, full_name, role,email,password_hash }, audit) {
     try {
       const setClauses = [];
       const values = [];
       let idx = 1;
+      if(email!==undefined){setClauses.push(`email = $${idx}`);values.push(encrypt(email));idx++;}
+      if(password_hash!==undefined){setClauses.push(`password_hash = $${idx}`);values.push(password_hash);idx++;}
 
       if (full_name !== undefined) {
         setClauses.push(`full_name = $${idx}`);
@@ -97,7 +100,9 @@ class Command {
         RETURNING id, email, full_name, role, login_provider, email_verified_at, last_login_at, created_at, updated_at
       `;
 
-      const result = await this.mutateWithAudit(query, values, audit, protectionQueries(id, role === undefined || role === 'superadmin'));
+      const guards=protectionQueries(id, role === undefined || role === 'superadmin');
+      if(email!==undefined||password_hash!==undefined)guards.push({query:"SELECT id FROM users WHERE id=$1 AND role='superadmin' AND deleted_at IS NULL FOR SHARE",values:[audit.user_id],minRowCount:1,rowCountError:new ForbiddenError('Hanya Super Admin yang dapat mengubah email dan kata sandi pengguna.')});
+      const result = await this.mutateWithAudit(query, values, audit, guards);
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("User not found");

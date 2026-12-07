@@ -266,7 +266,7 @@ class Query {
   async findUserExistsById(id) {
     try {
       const query = `
-        SELECT id, full_name, role
+          SELECT id, email, full_name, role
         FROM users
         WHERE id = $1
           AND deleted_at IS NULL
