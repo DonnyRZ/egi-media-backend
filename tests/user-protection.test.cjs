@@ -19,8 +19,8 @@ test('current account cannot delete itself or change its role, but can save its 
  assert.equal((await pg.query('SELECT action FROM audit_logs')).rows.length,1);
 });
 test('a delete transaction refuses to remove the last remaining active superadmin',async()=>{
- assert.equal((await command.softDeleteUser(b,audit(b,'DELETE'))).err,null);
- const result=await command.softDeleteUser(a,audit(a,'DELETE'));assert.ok(result.err instanceof ConflictError);
+ assert.equal((await command.hardDeleteUser(b,audit(b,'DELETE'))).err,null);
+ const result=await command.hardDeleteUser(a,audit(a,'DELETE'));assert.ok(result.err instanceof ConflictError);
  assert.equal((await pg.query("SELECT id FROM users WHERE role='superadmin' AND deleted_at IS NULL")).rows.length,1);
  assert.equal((await pg.query('SELECT id FROM audit_logs')).rows.length,1);
 });
@@ -32,12 +32,12 @@ test('role demotion protects the last superadmin while permitting an ordinary ac
 });
 test('soft-deleted admins do not satisfy the remaining-superadmin guard',async()=>{
  await pg.query('UPDATE users SET deleted_at=now() WHERE id=$1',[b]);
- assert.ok((await command.softDeleteUser(a,audit(a,'DELETE'))).err instanceof ConflictError);
+ assert.ok((await command.hardDeleteUser(a,audit(a,'DELETE'))).err instanceof ConflictError);
  assert.equal((await pg.query('SELECT id FROM audit_logs')).rows.length,0);
 });
 test('audit failures still roll back protected mutations and remain server errors',async()=>{
  await pg.exec("ALTER TABLE audit_logs ADD CONSTRAINT reject_delete CHECK(action<>'DELETE') NOT VALID");
- try{const result=await command.softDeleteUser(b,audit(b,'DELETE'));assert.ok(result.err instanceof InternalServerError);assert.equal((await pg.query('SELECT deleted_at FROM users WHERE id=$1',[b])).rows[0].deleted_at,null);}finally{await pg.exec('ALTER TABLE audit_logs DROP CONSTRAINT reject_delete');}
+ try{const result=await command.hardDeleteUser(b,audit(b,'DELETE'));assert.ok(result.err instanceof InternalServerError);assert.equal((await pg.query('SELECT deleted_at FROM users WHERE id=$1',[b])).rows[0].deleted_at,null);}finally{await pg.exec('ALTER TABLE audit_logs DROP CONSTRAINT reject_delete');}
 });
 
 test('superadmin updates email and password atomically without returning or auditing credentials',async()=>{

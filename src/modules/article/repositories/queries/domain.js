@@ -60,7 +60,7 @@ class ArticleQueryDomain {
       translation_status: row.translation_status || "none",
       author: {
         id: row.author_id,
-        full_name: row.author_full_name,
+        full_name: row.author_full_name??'Pengguna dihapus',
       },
       category: row.category_id
         ? {
@@ -173,7 +173,7 @@ class ArticleQueryDomain {
       share_count: row.share_count || 0,
       author: {
         id: row.author_id,
-        full_name: row.author_full_name,
+        full_name: row.author_full_name??'Pengguna dihapus',
         email: row.author_email,
         role: row.author_role,
       },

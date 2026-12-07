@@ -71,11 +71,11 @@ class UserCommandDomain {
     return wrapper.data(result.data);
   }
 
-  // ─── Soft Delete User ───────────────────────────────────────────────────────
+  // ─── Permanently delete User ───────────────────────────────────────────────────────
   async deleteUser(payload) {
     const { id } = payload;
     if (id === payload.actor_id) {
-      return wrapper.error(new ForbiddenError('You cannot delete your current account'));
+      return wrapper.error(new ForbiddenError('Akun yang sedang digunakan tidak dapat dihapus.'));
     }
 
     // Cek user exist
@@ -85,15 +85,15 @@ class UserCommandDomain {
       return wrapper.error(new NotFoundError("User not found"));
     }
 
-    const result = await this.command.softDeleteUser(
-      id, userAudit(payload, id, "DELETE", userSnapshot(userExists.data), { deleted: true }),
+    const result = await this.command.hardDeleteUser(
+      id, userAudit(payload, id, "DELETE", userSnapshot(userExists.data), { deleted: true,permanent:true }),
     );
     if (result.err) {
       logger.error(ctx, "deleteUser", "Failed to delete user", result.err);
       return wrapper.error(result.err);
     }
 
-    logger.info(ctx, "deleteUser", "User soft deleted successfully", { id });
+    logger.info(ctx, "deleteUser", "User permanently deleted successfully", { id });
     return wrapper.data(true);
   }
 
@@ -163,7 +163,7 @@ class UserCommandDomain {
     // Cek apakah email sudah terdaftar
     const existingUser = await this.query.findUserByEmail(email);
     if (!existingUser.err) {
-      return wrapper.error(new ConflictError("Email already registered"));
+      return wrapper.error(new ConflictError("Email sudah digunakan pengguna lain."));
     }
 
     const passwordHash = await hashHelper.generateHash(password);

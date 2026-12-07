@@ -4,6 +4,7 @@ const { encrypt } = require("../../../../helpers/utils/crypto_helper");
 const { buildAuditLogQuery } = require("../../../../helpers/utils/audit_log");
 const { InternalServerError, ConflictError,ForbiddenError } = require("../../../../helpers/errors");
 const { protectionQueries } = require('./protection-queries');
+const {actorGuard,reclaimDeletedEmail}=require('./deletion-queries');
 const ctx = "User-Command";
 
 class Command {
@@ -60,7 +61,7 @@ class Command {
         document.deleted_at,
       ];
 
-      const result = await this.mutateWithAudit(query, values, audit);
+      const result = await this.mutateWithAudit(query, values, audit,[{query:'LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE'},actorGuard(audit.user_id),reclaimDeletedEmail(document.email,audit.user_id)]);
       return wrapper.data(result.rows[0]);
     } catch (error) {
       logger.error(ctx, "insertUser", "Error inserting user", error);
@@ -115,17 +116,16 @@ class Command {
     }
   }
 
-  // ─── Soft Delete User (set deleted_at) ─────────────────────────────────────
-  async softDeleteUser(id, audit) {
+  // ─── Permanently delete User ─────────────────────────────────────
+  async hardDeleteUser(id, audit) {
     try {
       const query = `
-        UPDATE users
-        SET deleted_at = NOW(), updated_at = NOW()
+        DELETE FROM users
         WHERE id = $1
           AND deleted_at IS NULL
       `;
 
-      const result = await this.mutateWithAudit(query, [id], audit, protectionQueries(id, false));
+      const result = await this.mutateWithAudit(query, [id], audit, [...protectionQueries(id, false),actorGuard(audit.user_id)]);
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("User not found");
@@ -133,7 +133,7 @@ class Command {
 
       return wrapper.data(true);
     } catch (error) {
-      logger.error(ctx, "softDeleteUser", "Error soft deleting user", error);
+      logger.error(ctx, "hardDeleteUser", "Error permanently deleting user", error);
       return wrapper.error(error);
     }
   }

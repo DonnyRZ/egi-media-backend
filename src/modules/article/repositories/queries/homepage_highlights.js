@@ -5,7 +5,7 @@ const SQL = `
     SELECT a.id, a.published_at,
            (COALESCE(c.slug = $1, false) OR COALESCE(a.placements @> $2::text[], false)) AS is_primary
     FROM articles a
-    INNER JOIN users u ON u.id = a.author_id
+    LEFT JOIN users u ON u.id = a.author_id
     LEFT JOIN categories c ON c.id = a.category_id
     WHERE a.deleted_at IS NULL AND a.status = 'published'
       AND a.translation_status = 'ready'
@@ -33,7 +33,7 @@ const SQL = `
          c.name_en AS category_name_en, c.name_uz AS category_name_uz
   FROM selected s
   INNER JOIN articles a ON a.id = s.id
-  INNER JOIN users u ON u.id = a.author_id
+  LEFT JOIN users u ON u.id = a.author_id
   LEFT JOIN categories c ON c.id = a.category_id
   ORDER BY s.group_name ASC, a.published_at DESC, a.id ASC
 `;

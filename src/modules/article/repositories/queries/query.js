@@ -170,7 +170,7 @@ class Query {
           c.name_en AS category_name_en,
           c.name_uz AS category_name_uz
         FROM articles a
-        INNER JOIN users u ON u.id = a.author_id
+        LEFT JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
         ${whereClause}
         ${orderClause}
@@ -308,7 +308,7 @@ class Query {
           (SELECT COUNT(*)::int FROM article_views av WHERE av.article_id = a.id) AS view_count,
           (SELECT COUNT(*)::int FROM article_shares ash WHERE ash.article_id = a.id) AS share_count
         FROM articles a
-        INNER JOIN users u ON u.id = a.author_id
+        LEFT JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
         WHERE a.id = $1
           AND a.deleted_at IS NULL
@@ -378,7 +378,7 @@ class Query {
           (SELECT COUNT(*)::int FROM article_views av WHERE av.article_id = a.id) AS view_count,
           (SELECT COUNT(*)::int FROM article_shares ash WHERE ash.article_id = a.id) AS share_count
         FROM articles a
-        INNER JOIN users u ON u.id = a.author_id
+        LEFT JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
         WHERE (a.slug = $1 OR a.slug_en = $1 OR a.slug_uz = $1)
           AND a.status = 'published'
@@ -527,7 +527,7 @@ class Query {
           c.name_en AS category_name_en,
           c.name_uz AS category_name_uz
         FROM articles a
-        INNER JOIN users u ON u.id = a.author_id
+        LEFT JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
         ${whereClause}
         ${
@@ -646,7 +646,7 @@ class Query {
           c.name_en AS category_name_en,
           c.name_uz AS category_name_uz
         FROM articles a
-        INNER JOIN users u ON u.id = a.author_id
+        LEFT JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
         ${whereClause}
         ORDER BY ${orderBy}
@@ -829,7 +829,7 @@ class Query {
           sa.created_at AS saved_at
         FROM saved_articles sa
         INNER JOIN articles a ON a.id = sa.article_id
-        INNER JOIN users u ON u.id = a.author_id
+        LEFT JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
         WHERE sa.user_id = $1
           AND a.deleted_at IS NULL
@@ -902,7 +902,7 @@ class Query {
           c.name_en AS category_name_en,
           c.name_uz AS category_name_uz
         FROM articles a
-        INNER JOIN users u ON u.id = a.author_id
+        LEFT JOIN users u ON u.id = a.author_id
         LEFT JOIN categories c ON c.id = a.category_id
         WHERE a.deleted_at IS NULL
           AND a.status = 'published'

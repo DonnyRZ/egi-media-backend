@@ -13,7 +13,7 @@ const toArticleListItem = (row) => ({
   created_at: row.created_at,
   author: {
     id: row.author_id,
-    full_name: row.author_full_name,
+    full_name: row.author_full_name??'Pengguna dihapus',
   },
   category: row.category_id
     ? { id: row.category_id, name: row.category_name }

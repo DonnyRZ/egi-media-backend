@@ -125,7 +125,7 @@ class Query {
       const query = `
         SELECT ${this._listSelect()}
         FROM "columns" c
-        INNER JOIN users u ON u.id = c.author_id
+        LEFT JOIN users u ON u.id = c.author_id
         LEFT JOIN user_profiles up ON up.user_id=u.id
         WHERE ${conditions.join(" AND ")}
         ORDER BY
@@ -169,7 +169,7 @@ class Query {
       const query = `
         SELECT COUNT(*)::int AS total
         FROM "columns" c
-        INNER JOIN users u ON u.id = c.author_id
+        LEFT JOIN users u ON u.id = c.author_id
         LEFT JOIN user_profiles up ON up.user_id=u.id
         WHERE ${conditions.join(" AND ")}
       `;
@@ -216,7 +216,7 @@ class Query {
       const query = `
         SELECT ${this._listSelect()}
         FROM "columns" c
-        INNER JOIN users u ON u.id = c.author_id
+        LEFT JOIN users u ON u.id = c.author_id
         LEFT JOIN user_profiles up ON up.user_id=u.id
         ${whereClause}
         ${orderClause}
@@ -286,7 +286,7 @@ class Query {
       const query = `
         SELECT ${this._listSelect()}
         FROM "columns" c
-        INNER JOIN users u ON u.id = c.author_id
+        LEFT JOIN users u ON u.id = c.author_id
         LEFT JOIN user_profiles up ON up.user_id=u.id
         WHERE ${conditions.join(" AND ")}
         ORDER BY c.updated_at DESC
@@ -330,7 +330,7 @@ class Query {
       const query = `
         SELECT ${this._listSelect()}
         FROM "columns" c
-        INNER JOIN users u ON u.id = c.author_id
+        LEFT JOIN users u ON u.id = c.author_id
         LEFT JOIN user_profiles up ON up.user_id=u.id
         WHERE c.deleted_at IS NULL
           AND c.status = 'pending_approval'
@@ -368,7 +368,7 @@ class Query {
         SELECT ${this._listSelect()}, sc.created_at AS saved_at
         FROM saved_columns sc
         INNER JOIN "columns" c ON c.id = sc.column_id
-        INNER JOIN users u ON u.id = c.author_id
+        LEFT JOIN users u ON u.id = c.author_id
         LEFT JOIN user_profiles up ON up.user_id=u.id
         WHERE sc.user_id = $1
           AND c.deleted_at IS NULL
@@ -424,7 +424,7 @@ class Query {
           (SELECT COUNT(*)::int FROM saved_columns sc WHERE sc.column_id = c.id) AS save_count,
           (SELECT COUNT(*)::int FROM column_comments cc WHERE cc.column_id = c.id AND cc.deleted_at IS NULL) AS comment_count
         FROM "columns" c
-        INNER JOIN users u ON u.id = c.author_id
+        LEFT JOIN users u ON u.id = c.author_id
         LEFT JOIN user_profiles up ON up.user_id=u.id
         WHERE c.id = $1
           AND c.deleted_at IS NULL
@@ -461,7 +461,7 @@ class Query {
           (SELECT COUNT(*)::int FROM saved_columns sc WHERE sc.column_id = c.id) AS save_count,
           (SELECT COUNT(*)::int FROM column_comments cc WHERE cc.column_id = c.id AND cc.deleted_at IS NULL) AS comment_count
         FROM "columns" c
-        INNER JOIN users u ON u.id = c.author_id
+        LEFT JOIN users u ON u.id = c.author_id
         LEFT JOIN user_profiles up ON up.user_id=u.id
         WHERE (c.slug = $1 OR c.slug_en = $1 OR c.slug_uz = $1)
           AND c.status = 'published'
@@ -497,7 +497,7 @@ class Query {
           u.full_name AS user_full_name,
           u.role AS user_role
         FROM column_comments cc
-        INNER JOIN users u ON u.id = cc.user_id
+        LEFT JOIN users u ON u.id = cc.user_id
         WHERE cc.column_id = $1
           AND cc.deleted_at IS NULL
         ORDER BY cc.created_at ASC

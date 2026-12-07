@@ -64,7 +64,7 @@ class ColumnQueryDomain {
       updated_at: row.updated_at,
       author: {
         id: row.author_id,
-        full_name: row.author_full_name,
+        full_name: row.author_full_name??'Pengguna dihapus',
         avatar_url: row.author_avatar_url || null,
         bio: row.author_bio || null,
         email: resolveAuthorEmail(row.author_email),
@@ -126,7 +126,7 @@ class ColumnQueryDomain {
       comment_count: row.comment_count || 0,
       author: {
         id: row.author_id,
-        full_name: row.author_full_name,
+        full_name: row.author_full_name??'Pengguna dihapus',
         avatar_url: row.author_avatar_url || null,
         bio: row.author_bio || null,
         email: resolveAuthorEmail(row.author_email),
@@ -337,7 +337,7 @@ class ColumnQueryDomain {
       updated_at: row.updated_at,
       user: {
         id: row.user_id,
-        full_name: row.user_full_name,
+        full_name: row.user_full_name??'Pengguna dihapus',
         role: row.user_role,
       },
     }));

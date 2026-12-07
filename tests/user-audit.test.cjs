@@ -37,7 +37,7 @@ test('audit insert failure rolls back user creation instead of leaving an unaudi
  await pg.exec("ALTER TABLE audit_logs ADD CONSTRAINT reject_create CHECK(action<>'CREATE') NOT VALID");
  try{assert.ok((await domain.addAuthor(payload('rollback-create'))).err);assert.equal((await pg.query('SELECT id FROM users WHERE full_name=$1',['Audit rollback-create'])).rows.length,0);}finally{await pg.exec('ALTER TABLE audit_logs DROP CONSTRAINT reject_create');}
 });
-test('audit failure rolls back both a role update and a soft deletion',async()=>{
+test('audit failure rolls back both a role update and a permanent deletion',async()=>{
  const created=await domain.addAuthor(payload('rollback-change'));assert.equal(created.err,null);const target=created.data.id;
  for(const [action,mutate]of [
   ['UPDATE',()=>domain.updateUser({id:target,actor_id:actor,full_name:'Must roll back',role:'superadmin'})],

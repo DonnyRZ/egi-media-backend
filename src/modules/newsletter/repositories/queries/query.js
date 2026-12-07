@@ -68,7 +68,7 @@ class NewsletterQuery {
          c.name AS category_name
        FROM newsletter_articles na
        INNER JOIN articles a ON a.id = na.article_id
-       INNER JOIN users u ON u.id = a.author_id
+       LEFT JOIN users u ON u.id = a.author_id
        LEFT JOIN categories c ON c.id = a.category_id
        WHERE na.newsletter_id = $1
          AND a.deleted_at IS NULL
