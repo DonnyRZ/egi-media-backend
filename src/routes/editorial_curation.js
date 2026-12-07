@@ -5,6 +5,6 @@ module.exports=server=>{
   server.get('/api/v1/curation/:page',h.published);
   server.get('/api/v1/cms/curation/:page',token,admin,h.read);
   server.put('/api/v1/cms/curation/:page',token,admin,h.save);
-  server.post('/api/v1/cms/curation/:page/publish',token,admin,h.publish);
+  server.post('/api/v1/cms/curation/:page/publish',token,role(['superadmin','editor_in_chief']),h.publish);
   server.post('/api/v1/cms/curation/:page/preview',token,admin,h.preview);
 };

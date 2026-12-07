@@ -9,7 +9,7 @@ class NotificationQuery {
     const offset = (page - 1) * limit;
 
     const rowsQuery = `
-      SELECT id, user_id, title, message, channel, status, sent_at, read_at, created_at
+      SELECT id, user_id, title, message, channel, status, sent_at, read_at, created_at, action_url
       FROM ${collection}
       WHERE user_id = $1
         AND ($2::text IS NULL OR status::text = $2)
@@ -44,7 +44,7 @@ class NotificationQuery {
 
   async findOneById(id) {
     return this.db.executeQuery(
-      `SELECT id, user_id, title, message, channel, status, sent_at, read_at, created_at
+      `SELECT id, user_id, title, message, channel, status, sent_at, read_at, created_at, action_url
        FROM ${collection}
        WHERE id = $1
        LIMIT 1;`,

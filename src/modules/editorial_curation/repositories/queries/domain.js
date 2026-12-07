@@ -10,7 +10,16 @@ class Domain {
     if(!profile?.is_enabled)throw new NotFoundError('Media not found');
     return profile;
   }
-  async read(key){await this.page(key);const document=await this.query.document(key);return {...document,...await this.content(key,document.draft||document.published)};}
+  async read(key,actor){
+    await this.page(key);let document=await this.query.document(key);
+    if(actor?.actor_role==='author'){
+      const own=await this.query.authorDraft(key,actor.actor_id);
+      document={...document,revision:own?.revision??0,draft:own?.slots??null,
+        base_media_version:own?.base_media_version??null,published_revision:own?.base_published_revision??document.published_revision,
+        actual_published_revision:document.published_revision,needs_rebase:Boolean(own&&own.base_published_revision!==document.published_revision)};
+    }
+    return {...document,...await this.content(key,document.draft||document.published)};
+  }
   async content(key,slots,lang='id'){
     const entries=Object.entries(slots||{}),category=key==='home'?null:key;
     const articleIds=entries.filter(([name])=>!['videos','featuredVideo'].includes(name)).flatMap(([,ids])=>ids.filter(Boolean));

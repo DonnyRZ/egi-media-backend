@@ -7,7 +7,7 @@ class Domain{
  async review(kind,id,payload,actor){
   if(!isEditorialLead(actor.actor_role))throw new ForbiddenError('Hanya Pemimpin Redaksi dan Super Admin yang dapat memberikan persetujuan.');
   const current=await this.query.find(kind,id);if(!current)throw new NotFoundError('Konten tidak ditemukan.');
-  if(current.status!=='review')throw new BadRequestError('Konten harus diajukan untuk pemeriksaan terlebih dahulu.');
+  if(current.status!=='review'&&!(current.status==='approved'&&payload.action==='revision'))throw new BadRequestError('Konten harus diajukan untuk pemeriksaan terlebih dahulu.');
   return this.command.review(kind,current,payload,actor);
  }
  async videoStatus(id,payload,actor){

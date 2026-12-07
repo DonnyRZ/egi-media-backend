@@ -9,11 +9,15 @@ function contentError(error){
  if(error.code==='P0002')return new NotFoundError(error.message);
  return error instanceof ForbiddenError||error instanceof ConflictError||error instanceof NotFoundError||error instanceof BadRequestError?error:new InternalServerError('Tindakan editorial belum dapat disimpan.');
 }
-function canPublishVersion(role,item){
- return isEditorialLead(role)||Boolean(role==='author'&&item.status==='approved'&&item.approved_version===item.editorial_version);
+function canPublishVersion(role){
+ return isEditorialLead(role);
 }
 function assertStatus(role,item,status){
  if(status==='approved')throw new ForbiddenError('Gunakan tindakan persetujuan Pemimpin Redaksi.');
- if(['published','scheduled'].includes(status)&&!canPublishVersion(role,item))throw new ForbiddenError('Versi konten ini belum disetujui Pemimpin Redaksi.');
+ if(['published','scheduled'].includes(status)&&!canPublishVersion(role,item))throw new ForbiddenError('Penerbitan hanya dilakukan Pemimpin Redaksi dan Super Admin.');
 }
-module.exports={guardContent,contentError,canPublishVersion,assertStatus};
+function guardSubmissionPublication(kind,id,version){
+ const table=kind==='article'?'articles':'youtube_videos';
+ return {query:'SELECT id FROM '+table+" WHERE id=$1 AND editorial_version=$2 AND approved_version=$2 AND status='approved' FOR UPDATE",values:[id,version],minRowCount:1,rowCountError:new ConflictError('Versi pengajuan sudah berubah. Muat ulang sebelum menerbitkan.')};
+}
+module.exports={guardContent,contentError,canPublishVersion,assertStatus,guardSubmissionPublication};

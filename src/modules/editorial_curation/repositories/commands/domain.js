@@ -28,10 +28,10 @@ class Domain {
     if(a.length!==articles.length||v.length!==videos.length)throw new BadRequestError('Pilih konten terbit dari media yang sesuai. Slot video ini hanya menerima video horizontal.');
     return media;
   }
-  async save(page,payload,user,publish=false){
+  async save(page,payload,user,publish=false,extra={before:[],after:[]}){
     const media=await this.validate(page,payload);
     const before=await this.reader.query.document(page);
-    const operations=[this.command.lock(page,payload.revision),publish?this.command.publish(page,payload,user):this.command.draft(page,payload,user),this.command.audit(page,payload,user,publish,before)];
+    const operations=[...extra.before,...(publish?[this.command.publisher(user)]:[]),this.command.lock(page,payload.revision),publish?this.command.publish(page,payload,user):this.command.draft(page,payload,user),this.command.audit(page,payload,user,publish,before),...extra.after];
     try{
       if(publish&&media){
         const topics=await this.reader.query.topics(media.id);

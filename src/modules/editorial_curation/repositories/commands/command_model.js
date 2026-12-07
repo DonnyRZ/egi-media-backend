@@ -7,7 +7,7 @@ const groups={
 function model(page){
   const slots=Object.fromEntries(Object.entries(groups[page==='home'?'home':'media'])
     .map(([name,max])=>[name,joi.array().items(id).max(max).required()]));
-  return joi.object({revision:joi.number().integer().min(0).required(),
+  return joi.object({revision:joi.number().integer().min(0).required(),base_revision:joi.number().integer().min(0),
     media_version:page==='home'?joi.valid(null):joi.number().integer().min(1).required(),
     slots:joi.object(slots).required()});
 }

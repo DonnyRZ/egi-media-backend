@@ -1,5 +1,5 @@
 const {articleTopicGuards}=require('../../../../helpers/utils/active-topics');
-const {guardContent,contentError}=require('../../../../helpers/utils/editorial-write');
+const {guardContent,contentError,guardSubmissionPublication}=require('../../../../helpers/utils/editorial-write');
 const wrapper = require("../../../../helpers/utils/wrapper");
 const logger = require("../../../../helpers/utils/logger");
 const { InternalServerError, ConflictError } = require("../../../../helpers/errors");
@@ -494,7 +494,8 @@ class Command {
           title_uz, slug_uz, summary_uz, content_uz
       `;
 
-      const results=await this.db.executeTransaction([guardContent('article',id,actor,expected_version,false,status),{query,values}],{throwOnError:true});const result=results[1];
+      const guards=[guardContent('article',id,actor,expected_version,false,status),...(actor.from_submission?[guardSubmissionPublication('article',id,expected_version)]:[])];
+      const results=await this.db.executeTransaction([...guards,{query,values}],{throwOnError:true});const result=results[guards.length];
 
       if (!result || result.rowCount === 0) {
         return wrapper.error("Article not found");
