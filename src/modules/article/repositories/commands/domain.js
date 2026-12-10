@@ -299,7 +299,7 @@ class ArticleCommandDomain {
 
     const nextStatus = status !== undefined ? status : article.status;
     if (status !== undefined && status !== article.status) {
-      if (actor_role !== 'superadmin' && !['draft','review'].includes(status)) return wrapper.error(new ForbiddenError('Only superadmin can publish or schedule articles'));
+      if (!isEditorialLead(actor_role) && !['draft','review'].includes(status)) return wrapper.error(new ForbiddenError('Penerbitan dan penjadwalan hanya dilakukan Pemimpin Redaksi dan Super Admin.'));
       if (!(ALLOWED_TRANSITIONS[article.status] || []).includes(status)) return wrapper.error(new BadRequestError(`Cannot transition from '${article.status}' to '${status}'`));
     }
     if (nextStatus === 'scheduled' && !(published_at || article.published_at)) return wrapper.error(new BadRequestError('Scheduled articles require a publication time'));
